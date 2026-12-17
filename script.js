@@ -13,49 +13,60 @@
   var crm = $("[data-crm]"); if (crm) crm.href = S.crm;
   $("#ano").textContent = new Date().getFullYear();
 
-  // Menu no celular.
-  var btn = $("#menuBtn"), nav = $("#nav");
-  btn.addEventListener("click", function () {
-    var aberto = nav.classList.toggle("aberto");
-    btn.setAttribute("aria-expanded", aberto);
+  // Topo ganha fundo ao rolar.
+  var topo = $("#topo");
+  var rolou = function () { topo.classList.toggle("fixo", window.scrollY > 40); };
+  window.addEventListener("scroll", rolou, { passive: true }); rolou();
+
+  // Menu em tela cheia.
+  var btn = $("#menuBtn"), menu = $("#menu");
+  function menuAbre(abrir) {
+    menu.hidden = !abrir;
+    btn.setAttribute("aria-expanded", abrir);
+    btn.setAttribute("aria-label", abrir ? "Fechar menu" : "Abrir menu");
+    document.body.style.overflow = abrir ? "hidden" : "";
+  }
+  btn.addEventListener("click", function () { menuAbre(menu.hidden); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) menuAbre(false); });
+  $$("a", menu).forEach(function (a) {
+    a.addEventListener("click", function () {
+      menuAbre(false);
+      if (a.dataset.estagio) escolheEstagio(a.dataset.estagio);
+    });
   });
-  $$("a", nav).forEach(function (a) { a.addEventListener("click", function () { nav.classList.remove("aberto"); btn.setAttribute("aria-expanded", false); }); });
 
   // Filtros.
   var form = $("#filtros"), grade = $("#grade"), vazio = $("#vazio"), contagem = $("#contagem");
-  var estagio = "";
+  var estagio = "", grupos = { quartos: "", vagas: "" };
   var unicos = function (campo) { return LISTA.map(function (i) { return i[campo]; }).filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort(); };
   unicos("tipo").forEach(function (t) { form.tipo.add(new Option(t, t)); });
   unicos("regiao").forEach(function (r) { form.regiao.add(new Option(r, r)); });
 
   var ROTULO = { lancamento: "Lançamento", construcao: "Em construção", pronto: "Pronto para morar" };
-  var ICONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
   function cartao(i) {
     var quartos = i.quartos === 0 ? "Studio" : i.quartos + (i.quartos === 1 ? " quarto" : " quartos");
+    var ficha = [i.tipo, quartos, i.vagas ? i.vagas + (i.vagas === 1 ? " vaga" : " vagas") : "", i.area].filter(Boolean).join(" · ");
     var msg = "Olá! Vi o " + i.nome + " (" + i.regiao + ") no site e gostaria de mais informações.";
-    var foto = i.foto
-      ? '<div class="foto" role="img" aria-label="' + esc(i.nome) + '" style="background-image:url(\'' + esc(i.foto) + '\')">'
-      : '<div class="foto sem" aria-hidden="true">' + ICONE;
-    return '<article class="cartao">' + foto +
-      '<span class="etiqueta ' + i.estagio + '">' + esc(i.destaque || ROTULO[i.estagio]) + '</span></div>' +
-      '<div class="corpo"><p class="regiao">' + esc(i.regiao) + '</p><h3>' + esc(i.nome) + '</h3>' +
-      '<ul class="fichas"><li>' + esc(i.tipo) + '</li><li>' + quartos + '</li>' +
-      (i.vagas ? '<li>' + i.vagas + (i.vagas === 1 ? " vaga" : " vagas") + '</li>' : "") +
-      (i.area ? '<li>' + esc(i.area) + '</li>' : "") + '</ul>' +
-      '<a class="btn btn-contorno" target="_blank" rel="noopener" href="https://wa.me/' + S.whatsapp + "?text=" + encodeURIComponent(msg) + '">Quero saber mais</a></div></article>';
+    var fundo = i.foto
+      ? '<div class="cartao-fundo" role="img" aria-label="' + esc(i.nome) + '" style="background-image:url(\'' + esc(i.foto) + '\')"></div>'
+      : '<div class="cartao-fundo sem" aria-hidden="true"><svg><use href="#skyline"/></svg></div>';
+    return '<a class="cartao" target="_blank" rel="noopener" href="https://wa.me/' + S.whatsapp + "?text=" + encodeURIComponent(msg) + '">' + fundo +
+      '<span class="etiqueta ' + i.estagio + '">' + esc(i.destaque || ROTULO[i.estagio]) + '</span>' +
+      '<div class="cartao-info"><p class="regiao">' + esc(i.regiao) + '</p><h3>' + esc(i.nome) + '</h3>' +
+      '<p class="ficha">' + esc(ficha) + '</p><span class="cartao-cta">Quero saber mais →</span></div></a>';
   }
 
   function render() {
-    var f = { tipo: form.tipo.value, quartos: form.quartos.value, vagas: form.vagas.value, regiao: form.regiao.value };
+    var f = { tipo: form.tipo.value, regiao: form.regiao.value };
     var itens = LISTA.filter(function (i) {
       if (estagio && i.estagio !== estagio) return false;
       if (f.tipo && i.tipo !== f.tipo) return false;
       if (f.regiao && i.regiao !== f.regiao) return false;
-      if (f.vagas && (i.vagas || 0) < Number(f.vagas)) return false;
-      if (f.quartos !== "") {
-        var q = Number(f.quartos);
+      if (grupos.vagas && (i.vagas || 0) < Number(grupos.vagas)) return false;
+      if (grupos.quartos !== "") {
+        var q = Number(grupos.quartos);
         if (q === 4 ? i.quartos < 4 : i.quartos !== q) return false;
       }
       return true;
@@ -65,21 +76,33 @@
     contagem.textContent = itens.length + (itens.length === 1 ? " imóvel encontrado" : " imóveis encontrados");
   }
 
+  function marcaAbas() {
+    $$(".aba").forEach(function (b) { var on = b.dataset.estagio === estagio; b.classList.toggle("ativa", on); b.setAttribute("aria-selected", on); });
+  }
+  function escolheEstagio(v) { estagio = v; marcaAbas(); render(); }
+
+  // Botões de quartos e vagas (clicar de novo desmarca).
+  $$("[data-grupo]").forEach(function (g) {
+    $$("button", g).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var nome = g.dataset.grupo, ja = b.classList.contains("on");
+        $$("button", g).forEach(function (x) { x.classList.remove("on"); });
+        grupos[nome] = ja ? "" : b.dataset.v;
+        if (!ja) b.classList.add("on");
+        render();
+      });
+    });
+  });
+
   function limpar() {
-    form.reset(); estagio = "";
-    $$(".aba").forEach(function (a) { var on = a.dataset.estagio === ""; a.classList.toggle("ativa", on); a.setAttribute("aria-selected", on); });
-    render();
+    form.reset(); estagio = ""; grupos = { quartos: "", vagas: "" };
+    $$(".chips button").forEach(function (x) { x.classList.remove("on"); });
+    marcaAbas(); render();
   }
   form.addEventListener("change", render);
   $("#limpar").addEventListener("click", limpar);
   $("#limpar2").addEventListener("click", limpar);
-  $$(".aba").forEach(function (a) {
-    a.addEventListener("click", function () {
-      estagio = a.dataset.estagio;
-      $$(".aba").forEach(function (b) { var on = b === a; b.classList.toggle("ativa", on); b.setAttribute("aria-selected", on); });
-      render();
-    });
-  });
+  $$(".aba").forEach(function (a) { a.addEventListener("click", function () { escolheEstagio(a.dataset.estagio); }); });
   render();
 
   // Formulário de contato: monta a mensagem e abre o WhatsApp (sem servidor).
