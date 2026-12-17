@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 200 680 680" role="img" aria-label="Valerão Mendes">
+  <defs><linearGradient id="vm-laranja-icone" gradientUnits="userSpaceOnUse" x1="240" y1="262" x2="840" y2="800"><stop offset="0" stop-color="#FF9A1F"/><stop offset="1" stop-color="#EE6A00"/></linearGradient></defs>
+  <g fill="none" stroke="url(#vm-laranja-icone)" stroke-width="86" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M458 310 L289 479 L289 751 L456 751 L456 537"/>
+    <path d="M622 310 L791 479 L791 751 L624 751 L624 537"/>
+  </g>
+</svg>
