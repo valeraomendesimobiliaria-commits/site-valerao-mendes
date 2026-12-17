@@ -8,63 +8,98 @@
   <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="skyline" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice">
+      <g fill="currentColor">
+        <rect x="0" y="210" width="70" height="90"/><rect x="80" y="150" width="60" height="150"/><rect x="150" y="190" width="80" height="110"/>
+        <rect x="240" y="90" width="70" height="210"/><rect x="320" y="140" width="60" height="160"/><rect x="390" y="60" width="90" height="240"/>
+        <rect x="490" y="130" width="70" height="170"/><rect x="570" y="180" width="80" height="120"/><rect x="660" y="100" width="60" height="200"/>
+        <rect x="730" y="30" width="100" height="270"/><rect x="840" y="120" width="70" height="180"/><rect x="920" y="170" width="80" height="130"/>
+        <rect x="1010" y="80" width="70" height="220"/><rect x="1090" y="140" width="110" height="160"/>
+      </g>
+    </symbol>
+  </svg>
+
   <header class="topo" id="topo">
-    <a class="marca" href="#inicio" aria-label="Valerão Mendes, início"><img src="assets/logo.svg" alt="Valerão Mendes Corretores Associados" height="44"></a>
-    <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
-    <nav class="nav" id="nav" aria-label="Principal">
-      <a href="#imoveis">Imóveis</a>
+    <a class="marca" href="#inicio" aria-label="Valerão Mendes, início"><img src="assets/logo.svg" alt="Valerão Mendes Corretores Associados"></a>
+    <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <a class="topo-zap" data-zap="Olá! Vim pelo site e gostaria de falar com um corretor.">Fale conosco</a>
+  </header>
+
+  <div class="menu" id="menu" hidden>
+    <nav aria-label="Principal">
+      <p class="menu-rotulo">Estágio</p>
+      <a href="#imoveis" data-estagio="lancamento">Lançamentos</a>
+      <a href="#imoveis" data-estagio="construcao">Em construção</a>
+      <a href="#imoveis" data-estagio="pronto">Pronto para morar</a>
+      <hr>
       <a href="#sobre">Quem somos</a>
       <a href="#contato">Contato</a>
-      <a class="btn btn-zap" data-zap="Olá! Vim pelo site e gostaria de falar com um corretor.">WhatsApp</a>
     </nav>
-  </header>
+  </div>
 
   <main id="inicio">
     <section class="hero">
-      <div class="hero-fundo" aria-hidden="true"></div>
-      <div class="hero-texto">
-        <p class="selo">Corretores associados</p>
-        <h1>Seu próximo <strong>endereço</strong> começa aqui.</h1>
-        <p class="sub">Lançamentos, imóveis em construção e prontos para morar. Atendimento de perto, do primeiro contato até a entrega das chaves.</p>
-        <div class="hero-acoes">
-          <a class="btn btn-primario" href="#imoveis">Ver imóveis</a>
-          <a class="btn btn-contorno" data-zap="Olá! Vim pelo site e gostaria de falar com um corretor.">Falar com um corretor</a>
+      <svg class="hero-skyline" aria-hidden="true"><use href="#skyline"/></svg>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-conteudo">
+        <a class="anel" href="#imoveis" aria-label="Ver imóveis"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+        <h1>Seu próximo<br><strong>endereço</strong><br>começa aqui</h1>
+      </div>
+    </section>
+
+    <section class="manifesto" id="sobre">
+      <div class="manifesto-cab">
+        <span class="traco" aria-hidden="true"></span>
+        <h2><strong>Mais que vender,</strong> acompanhar.</h2>
+      </div>
+      <div class="manifesto-grid">
+        <div class="manifesto-texto">
+          <p>A Valerão Mendes reúne corretores associados que acompanham cada cliente de perto: entender o momento, mostrar as melhores opções e cuidar de cada etapa, da escolha ao contrato.</p>
+          <p>Trabalhamos com os principais lançamentos e empreendimentos da região, sempre com informação clara sobre valores, prazos e condições. Comprar um imóvel é uma decisão grande, e ninguém deveria fazer isso sozinho.</p>
+        </div>
+        <div class="manifesto-lado">
+          <p class="destaque">Do primeiro contato <strong>até a entrega das chaves</strong></p>
+          <a class="seta" href="#contato">Fale com um corretor <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
         </div>
       </div>
     </section>
 
-    <section class="busca" aria-label="Buscar imóveis">
+    <section class="busca" aria-label="Pesquisar imóveis">
+      <h2 class="rotulo-secao">Pesquisar por:</h2>
       <form id="filtros" autocomplete="off">
-        <label>Tipo do imóvel
+        <label class="campo">Tipo do imóvel
           <select name="tipo"><option value="">Todos</option></select>
         </label>
-        <label>Quartos
-          <select name="quartos">
-            <option value="">Todos</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option>
-          </select>
-        </label>
-        <label>Vagas
-          <select name="vagas">
-            <option value="">Todas</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option>
-          </select>
-        </label>
-        <label>Região
+        <label class="campo">Região
           <select name="regiao"><option value="">Todas</option></select>
         </label>
-        <button type="button" class="btn btn-primario" id="limpar">Limpar filtros</button>
+        <fieldset class="campo" data-grupo="quartos">
+          <legend>Quartos</legend>
+          <div class="chips">
+            <button type="button" data-v="0">Studio</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4+</button>
+          </div>
+        </fieldset>
+        <fieldset class="campo" data-grupo="vagas">
+          <legend>Vagas</legend>
+          <div class="chips">
+            <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3+</button>
+          </div>
+        </fieldset>
+        <button type="button" class="btn btn-contorno" id="limpar">Limpar</button>
       </form>
     </section>
 
     <section class="vitrine" id="imoveis">
-      <div class="secao-cab">
-        <h2>Nossa vitrine</h2>
+      <div class="vitrine-cab">
+        <h2 class="titulo-fino">Nossa <strong>vitrine</strong></h2>
         <div class="abas" role="tablist" aria-label="Estágio da obra">
           <button role="tab" class="aba ativa" data-estagio="" aria-selected="true">Todos</button>
-          <button role="tab" class="aba" data-estagio="lancamento" aria-selected="false">Lançamentos</button>
+          <button role="tab" class="aba" data-estagio="lancamento" aria-selected="false">Lançamento</button>
           <button role="tab" class="aba" data-estagio="construcao" aria-selected="false">Em construção</button>
           <button role="tab" class="aba" data-estagio="pronto" aria-selected="false">Pronto para morar</button>
         </div>
@@ -74,34 +109,19 @@
       <p class="vazio" id="vazio" hidden>Nenhum imóvel com esses filtros. <button class="link" id="limpar2">Limpar filtros</button></p>
     </section>
 
-    <section class="sobre" id="sobre">
-      <div class="sobre-linha" aria-hidden="true"></div>
-      <div class="sobre-grid">
-        <div>
-          <h2>Mais que vender, <strong>acompanhar</strong>.</h2>
-          <p>A Valerão Mendes reúne corretores associados que acompanham cada cliente de perto: entender o momento, mostrar as melhores opções e cuidar de cada etapa, da escolha ao contrato.</p>
-          <p>Trabalhamos com os principais lançamentos e empreendimentos da região, sempre com informação clara sobre valores, prazos e condições.</p>
-        </div>
-        <ul class="pilares">
-          <li><b>Atendimento próximo</b><span>Um corretor do começo ao fim.</span></li>
-          <li><b>Transparência</b><span>Valores, prazos e condições claros.</span></li>
-          <li><b>Variedade</b><span>Lançamentos, obras e imóveis prontos.</span></li>
-        </ul>
-      </div>
-    </section>
-
     <section class="contato" id="contato">
+      <div class="contato-cab">
+        <span class="traco" aria-hidden="true"></span>
+        <h2 class="titulo-fino">Venha fazer parte da <strong>nossa história</strong></h2>
+        <p class="sub">Conte o que você procura e um corretor responde pelo WhatsApp.</p>
+      </div>
       <div class="contato-grid">
-        <div>
-          <h2>Venha fazer parte da <strong>nossa história</strong></h2>
-          <p class="sub">Conte o que você procura e um corretor responde pelo WhatsApp.</p>
-          <ul class="dados">
-            <li><span>WhatsApp</span><a data-zap="Olá! Vim pelo site.">Chamar agora</a></li>
-            <li><span>Telefone</span><b data-site="telefone"></b></li>
-            <li><span>E-mail</span><a data-mail></a></li>
-            <li><span>Atendimento</span><b data-site="endereco"></b></li>
-          </ul>
-        </div>
+        <ul class="dados">
+          <li><span>WhatsApp</span><a data-zap="Olá! Vim pelo site.">Chamar agora</a></li>
+          <li><span>Telefone</span><b data-site="telefone"></b></li>
+          <li><span>E-mail</span><a data-mail></a></li>
+          <li><span>Atendimento</span><b data-site="endereco"></b></li>
+        </ul>
         <form class="form" id="contatoForm">
           <label>Seu nome *<input name="nome" required autocomplete="name"></label>
           <label>WhatsApp ou celular *<input name="fone" required inputmode="tel" autocomplete="tel" placeholder="(81) 99999-9999"></label>
@@ -110,23 +130,33 @@
               <option value="">Selecione</option><option>Comprar um imóvel</option><option>Investir</option><option>Conhecer um lançamento</option><option>Vender meu imóvel</option><option>Outro assunto</option>
             </select>
           </label>
-          <label>Mensagem<textarea name="msg" rows="3"></textarea></label>
-          <button class="btn btn-primario" type="submit">Enviar pelo WhatsApp</button>
+          <label>Deixe uma mensagem<textarea name="msg" rows="3"></textarea></label>
+          <button class="btn btn-primario" type="submit">Entre em contato</button>
         </form>
       </div>
     </section>
   </main>
 
   <footer class="rodape">
-    <img src="assets/logo.svg" alt="Valerão Mendes" height="36">
-    <p>© <span id="ano"></span> <span data-site="nomeCompleto"></span>. Todos os direitos reservados.</p>
-    <p class="mini">Imagens e informações dos imóveis são ilustrativas e podem mudar sem aviso. Consulte um corretor.</p>
-    <a class="link" data-crm href="#">Área da equipe</a>
+    <div class="rodape-grid">
+      <div><img src="assets/logo.svg" alt="Valerão Mendes" height="40"></div>
+      <ul>
+        <li><a href="#sobre">Quem somos</a></li>
+        <li><a href="#imoveis">Imóveis</a></li>
+        <li><a href="#contato">Contato</a></li>
+        <li><a data-crm href="#">Área da equipe</a></li>
+      </ul>
+      <div class="rodape-contato">
+        <p>Fale conosco: <b data-site="telefone"></b></p>
+        <p><span data-site="endereco"></span></p>
+      </div>
+    </div>
+    <p class="mini">© <span id="ano"></span> <span data-site="nomeCompleto"></span>. Todos os direitos reservados. Imagens e informações dos imóveis são ilustrativas e podem mudar sem aviso. Consulte um corretor.</p>
   </footer>
 
   <a class="zap-fixo" data-zap="Olá! Vim pelo site e gostaria de falar com um corretor." aria-label="Falar no WhatsApp">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.8 2.1 1.2 1 2.2 1.4 2.5 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.8-.1 1.5Z"/></svg>
-    Fale conosco
+    Entre em contato
   </a>
 
   <script src="config.js"></script>
