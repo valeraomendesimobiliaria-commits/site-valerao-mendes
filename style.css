@@ -381,3 +381,31 @@ html[data-tema="escuro"] .cad-status a { color: var(--ceu); }
 html[data-tema="escuro"] .cad-link { color: var(--ambar); }
 @media (max-width: 980px) { .cadastro { grid-template-columns: 1fr; gap: 28px; padding: 64px var(--pad); } .cad-quatro { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .cad-linha, .cad-quatro { grid-template-columns: 1fr; } .cad-form { padding: 22px; } }
+
+/* ===== Janela do imóvel: informações completas ===== */
+.preco { margin: 6px 0 0; display: grid; gap: 0; }
+.preco span { font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mudo); }
+.preco b { font-family: var(--serif); font-size: 2.4rem; font-weight: 600; line-height: 1.1; background: var(--grad-laranja); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.preco small { font-size: .72rem; color: var(--mudo); }
+.specs { margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: 2px; overflow: hidden; }
+.specs div { background: var(--branco); padding: 10px 12px; }
+.specs dt { font-size: .6rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mudo); }
+.specs dd { margin: 2px 0 0; font-size: .88rem; font-weight: 600; color: var(--tinta); }
+.obra { margin-top: 14px; }
+.obra-cab { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--mudo); }
+.obra-cab b { color: var(--azul); }
+.obra-barra { height: 8px; margin-top: 6px; border-radius: 999px; background: var(--linha); overflow: hidden; }
+.obra-barra i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1d4ed8, #ff9a1f); }
+.perto { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; color: #3b4660; }
+.perto li::before { content: "•"; color: var(--laranja); margin-right: 8px; }
+.mdocs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mdoc { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 2px; background: var(--branco); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.mdoc b { font-size: .86rem; color: #0a1f4d; }
+.mdoc span { font-size: .72rem; color: var(--mudo); }
+.mdoc:hover { border-color: var(--laranja); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(13,40,100,.12); }
+.mdoc.pedir { border-style: dashed; }
+.macoes { margin-top: 14px; }
+html[data-tema="escuro"] .mdoc b { color: #fff; }
+html[data-tema="escuro"] .perto { color: #b9c6e6; }
+html[data-tema="escuro"] .specs div, html[data-tema="escuro"] .mdoc { background: #0b1d46; }
+@media (max-width: 480px) { .mdocs { grid-template-columns: 1fr; } }

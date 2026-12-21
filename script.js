@@ -159,11 +159,21 @@
     var fav = favs().indexOf(slug(i.nome)) >= 0;
     var msg = "Olá! Vi o " + i.nome + " (" + i.regiao + ")" + (t ? ", opção " + t.nome : "") + " no site e gostaria de falar com um corretor.";
     var mapa = "https://www.google.com/maps/search/" + encodeURIComponent(i.nome + " " + i.regiao + " " + (S.endereco || ""));
-    var links = [];
-    if (linkOk(i.anuncio)) links.push('<a class="mlink" href="' + esc(i.anuncio) + '" target="_blank" rel="noopener">Ver anúncio</a>');
-    if (linkOk(i.book)) links.push('<a class="mlink" href="' + esc(i.book) + '" target="_blank" rel="noopener">Baixar book</a>');
-    if (linkOk(i.tour)) links.push('<a class="mlink" href="' + esc(i.tour) + '" target="_blank" rel="noopener">Tour virtual</a>');
-    links.push('<a class="mlink" href="' + mapa + '" target="_blank" rel="noopener">Ver no mapa</a>');
+    var pedir = function (o) { return "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent("Olá! Vi o " + i.nome + " (" + i.regiao + ") no site e gostaria de receber " + o + "."); };
+    var docs = [];
+    docs.push(linkOk(i.anuncio)
+      ? '<a class="mdoc" href="' + esc(i.anuncio) + '" target="_blank" rel="noopener"><b>Ver anúncio</b><span>Abrir página do imóvel ↗</span></a>'
+      : '<a class="mdoc pedir" href="' + pedir("o link do anúncio") + '" target="_blank" rel="noopener"><b>Ver anúncio</b><span>Pedir o link pelo WhatsApp ↗</span></a>');
+    docs.push(linkOk(i.book)
+      ? '<a class="mdoc" href="' + esc(i.book) + '" target="_blank" rel="noopener"><b>Baixar book</b><span>Plantas, acabamentos e lazer ↓</span></a>'
+      : '<a class="mdoc pedir" href="' + pedir("o book") + '" target="_blank" rel="noopener"><b>Baixar book</b><span>Pedir o book pelo WhatsApp ↗</span></a>');
+    if (linkOk(i.tour)) docs.push('<a class="mdoc" href="' + esc(i.tour) + '" target="_blank" rel="noopener"><b>Tour virtual</b><span>Conhecer por dentro ↗</span></a>');
+    docs.push('<a class="mdoc" href="' + mapa + '" target="_blank" rel="noopener"><b>Ver no mapa</b><span>Localização e arredores ↗</span></a>');
+    var specs = [["Tipo", i.tipo], ["Quartos", quartos(q)], ["Vagas", v ? String(v) : "—"], ["Área", area], ["Entrega", i.entrega || ROTULO[i.estagio]]]
+      .filter(function (x) { return x[1]; })
+      .map(function (x) { return "<div><dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("");
+    var obra = typeof i.obra === "number"
+      ? '<div class="obra"><div class="obra-cab"><span>Andamento da obra</span><b>' + i.obra + '%</b></div><div class="obra-barra" role="progressbar" aria-valuenow="' + i.obra + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + i.obra + '%"></i></div></div>' : "";
 
     corpo.innerHTML =
       '<div class="galeria" aria-roledescription="carrossel">' +
@@ -174,18 +184,19 @@
       '</div>' +
       '<div class="mdet">' +
         '<p class="regiao">' + esc(i.regiao) + '</p><h3 id="modalTitulo">' + esc(i.nome) + '</h3>' +
-        '<p class="ficha">' + esc(ficha.join(" · ")) + '</p>' +
-        (i.entrega ? '<p class="entrega"><b>Entrega:</b> ' + esc(i.entrega) + '</p>' : "") +
-        (i.descricao ? '<p class="desc">' + esc(i.descricao) + '</p>' : "") +
+        (i.preco ? '<p class="preco"><span>A partir de</span><b>' + esc(i.preco) + '</b><small>Valor ilustrativo. Condições e tabela com um corretor.</small></p>' : "") +
+        '<dl class="specs">' + specs + '</dl>' + obra +
+        (i.descricao ? '<p class="mrot">Sobre o empreendimento</p><p class="desc">' + esc(i.descricao) + '</p>' : "") +
         (i.tipologias && i.tipologias.length ? '<p class="mrot">Escolha a planta</p><div class="chips tips">' + i.tipologias.map(function (x, k) { return '<button type="button" data-tip="' + k + '"' + (k === tip ? ' class="on"' : "") + '>' + esc(x.nome) + (x.area ? " · " + esc(x.area) : "") + '</button>'; }).join("") + '</div>' : "") +
         (i.diferenciais && i.diferenciais.length ? '<p class="mrot">Diferenciais</p><ul class="difs">' + i.diferenciais.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul>' : "") +
+        (i.proximidades && i.proximidades.length ? '<p class="mrot">Perto de você</p><ul class="perto">' + i.proximidades.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul>' : "") +
         '<div class="macoes">' +
           '<a class="btn btn-claro" target="_blank" rel="noopener" href="https://wa.me/' + S.whatsapp + "?text=" + encodeURIComponent(msg) + '">Falar com um corretor</a>' +
           '<button type="button" class="btn btn-contorno" data-fav aria-pressed="' + fav + '">' + (fav ? "♥ Salvo" : "♡ Salvar") + '</button>' +
           '<button type="button" class="btn btn-contorno" data-share>Compartilhar</button>' +
         '</div>' +
         '<button type="button" class="cad-link" data-cadastrar>Quero receber novidades e condições deste imóvel →</button>' +
-        '<div class="mlinks">' + links.join("") + '</div>' +
+        '<p class="mrot">Materiais</p><div class="mdocs">' + docs.join("") + '</div>' +
         '<p class="aviso" id="avisoModal" aria-live="polite"></p>' +
       '</div>';
   }
