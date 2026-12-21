@@ -10,8 +10,32 @@
     el.target = "_blank"; el.rel = "noopener";
   });
   var mail = $("[data-mail]"); if (mail) { mail.textContent = S.email; mail.href = "mailto:" + S.email; }
+  // Redes sociais: só aparecem se o endereço estiver preenchido no config.js.
+  ["instagram", "facebook"].forEach(function (r) {
+    var url = S[r];
+    $$('[data-link="' + r + '"]').forEach(function (a) {
+      if (!url) { (a.closest("[data-rede]") || a).hidden = true; return; }
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      if (!a.children.length) a.textContent = "/" + url.replace(/\/+$/, "").split("/").pop();
+    });
+  });
   var crm = $("[data-crm]"); if (crm) crm.href = S.crm;
   $("#ano").textContent = new Date().getFullYear();
+
+  // Modo claro / escuro (a escolha fica guardada neste aparelho).
+  var temaBtn = $("#temaBtn"), raiz = document.documentElement;
+  function rotuloTema() {
+    var escuro = raiz.getAttribute("data-tema") === "escuro";
+    temaBtn.setAttribute("aria-label", escuro ? "Mudar para o modo claro" : "Mudar para o modo escuro");
+    temaBtn.setAttribute("aria-pressed", escuro);
+  }
+  temaBtn.addEventListener("click", function () {
+    var novo = raiz.getAttribute("data-tema") === "escuro" ? "claro" : "escuro";
+    raiz.setAttribute("data-tema", novo);
+    try { localStorage.setItem("vm-tema", novo); } catch (e) {}
+    rotuloTema();
+  });
+  rotuloTema();
 
   // Topo ganha fundo ao rolar.
   var topo = $("#topo");
@@ -28,6 +52,9 @@
   }
   btn.addEventListener("click", function () { menuAbre(menu.hidden); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) menuAbre(false); });
+  $$(".nav a[data-estagio]").forEach(function (a) {
+    a.addEventListener("click", function () { escolheEstagio(a.dataset.estagio); });
+  });
   $$("a", menu).forEach(function (a) {
     a.addEventListener("click", function () {
       menuAbre(false);
@@ -39,27 +66,28 @@
   var form = $("#filtros"), grade = $("#grade"), vazio = $("#vazio"), contagem = $("#contagem");
   var estagio = "", grupos = { quartos: "", vagas: "" };
   var unicos = function (campo) { return LISTA.map(function (i) { return i[campo]; }).filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort(); };
-  unicos("tipo").forEach(function (t) { form.tipo.add(new Option(t, t)); });
-  unicos("regiao").forEach(function (r) { form.regiao.add(new Option(r, r)); });
+  unicos("tipo").forEach(function (t) { form.elements.tipo.add(new Option(t, t)); });
+  unicos("regiao").forEach(function (r) { form.elements.regiao.add(new Option(r, r)); });
 
   var ROTULO = { lancamento: "Lançamento", construcao: "Em construção", pronto: "Pronto para morar" };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
-  function cartao(i) {
+  function cartao(i, n) {
     var quartos = i.quartos === 0 ? "Studio" : i.quartos + (i.quartos === 1 ? " quarto" : " quartos");
     var ficha = [i.tipo, quartos, i.vagas ? i.vagas + (i.vagas === 1 ? " vaga" : " vagas") : "", i.area].filter(Boolean).join(" · ");
-    var msg = "Olá! Vi o " + i.nome + " (" + i.regiao + ") no site e gostaria de mais informações.";
+    var idx = LISTA.indexOf(i);
     var fundo = i.foto
       ? '<div class="cartao-fundo" role="img" aria-label="' + esc(i.nome) + '" style="background-image:url(\'' + esc(i.foto) + '\')"></div>'
-      : '<div class="cartao-fundo sem" aria-hidden="true"><svg><use href="#skyline"/></svg></div>';
-    return '<a class="cartao" target="_blank" rel="noopener" href="https://wa.me/' + S.whatsapp + "?text=" + encodeURIComponent(msg) + '">' + fundo +
-      '<span class="etiqueta ' + i.estagio + '">' + esc(i.destaque || ROTULO[i.estagio]) + '</span>' +
+      : '<div class="cartao-fundo sem" style="--h:' + tom(idx) + '" aria-hidden="true"><svg><use href="#skyline"/></svg></div>';
+    return '<button type="button" class="cartao" data-i="' + idx + '" aria-haspopup="dialog">' +
+      '<div class="cartao-foto">' + fundo + '<span class="etiqueta ' + i.estagio + '">' + esc(i.destaque || ROTULO[i.estagio]) + '</span></div>' +
       '<div class="cartao-info"><p class="regiao">' + esc(i.regiao) + '</p><h3>' + esc(i.nome) + '</h3>' +
-      '<p class="ficha">' + esc(ficha) + '</p><span class="cartao-cta">Quero saber mais →</span></div></a>';
+      '<p class="ficha">' + esc(ficha) + '</p><span class="cartao-cta">Ver detalhes →</span></div></button>';
   }
+  function tom(idx) { return (idx * 47 + 200) % 360; }
 
   function render() {
-    var f = { tipo: form.tipo.value, regiao: form.regiao.value };
+    var f = { tipo: form.elements.tipo.value, regiao: form.elements.regiao.value };
     var itens = LISTA.filter(function (i) {
       if (estagio && i.estagio !== estagio) return false;
       if (f.tipo && i.tipo !== f.tipo) return false;
@@ -105,12 +133,207 @@
   $$(".aba").forEach(function (a) { a.addEventListener("click", function () { escolheEstagio(a.dataset.estagio); }); });
   render();
 
+  // ===== Janela de detalhes do imóvel =====
+  var modal = $("#modal"), corpo = $("#modalCorpo"), atual = null, slide = 0, tip = 0, ultimoFoco = null;
+  var slug = function (t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+  var favs = function () { try { return JSON.parse(localStorage.getItem("vm-favs") || "[]"); } catch (e) { return []; } };
+  var salvaFavs = function (l) { try { localStorage.setItem("vm-favs", JSON.stringify(l)); } catch (e) {} };
+  var linkOk = function (u) { return /^https?:\/\//i.test(u || ""); };
+  var ROTULOS_SLIDE = ["Fachada", "Living", "Área de lazer", "Quarto", "Varanda"];
+
+  function slidesDe(i, idx) {
+    if (i.fotos && i.fotos.length) return i.fotos.map(function (u) { return { url: u }; });
+    return ROTULOS_SLIDE.map(function (r, k) { return { rotulo: r, h: (tom(idx) + k * 14) % 360 }; });
+  }
+  function slideHtml(s, i) {
+    return s.url
+      ? '<div class="slide" role="img" aria-label="' + esc(i.nome) + '" style="background-image:url(\'' + esc(s.url) + '\')"></div>'
+      : '<div class="slide sem" style="--h:' + s.h + '"><svg><use href="#skyline"/></svg><span class="slide-rotulo">' + esc(s.rotulo) + ' · imagem ilustrativa</span></div>';
+  }
+
+  function desenha() {
+    var i = atual, idx = LISTA.indexOf(i), sl = slidesDe(i, idx), t = (i.tipologias || [])[tip];
+    var quartos = function (q) { return q === 0 ? "Studio" : q + (q === 1 ? " quarto" : " quartos"); };
+    var q = t && t.quartos !== undefined ? t.quartos : i.quartos, v = t && t.vagas !== undefined ? t.vagas : i.vagas, area = (t && t.area) || i.area;
+    var ficha = [i.tipo, quartos(q), v ? v + (v === 1 ? " vaga" : " vagas") : "", area].filter(Boolean);
+    var fav = favs().indexOf(slug(i.nome)) >= 0;
+    var msg = "Olá! Vi o " + i.nome + " (" + i.regiao + ")" + (t ? ", opção " + t.nome : "") + " no site e gostaria de falar com um corretor.";
+    var mapa = "https://www.google.com/maps/search/" + encodeURIComponent(i.nome + " " + i.regiao + " " + (S.endereco || ""));
+    var links = [];
+    if (linkOk(i.anuncio)) links.push('<a class="mlink" href="' + esc(i.anuncio) + '" target="_blank" rel="noopener">Ver anúncio</a>');
+    if (linkOk(i.book)) links.push('<a class="mlink" href="' + esc(i.book) + '" target="_blank" rel="noopener">Baixar book</a>');
+    if (linkOk(i.tour)) links.push('<a class="mlink" href="' + esc(i.tour) + '" target="_blank" rel="noopener">Tour virtual</a>');
+    links.push('<a class="mlink" href="' + mapa + '" target="_blank" rel="noopener">Ver no mapa</a>');
+
+    corpo.innerHTML =
+      '<div class="galeria" aria-roledescription="carrossel">' +
+        '<div class="trilho" style="transform:translateX(-' + slide * 100 + '%)">' + sl.map(function (s) { return slideHtml(s, i); }).join("") + '</div>' +
+        '<span class="etiqueta ' + i.estagio + '">' + esc(i.destaque || ROTULO[i.estagio]) + '</span>' +
+        (sl.length > 1 ? '<button type="button" class="seta ant" data-seta="-1" aria-label="Foto anterior">‹</button><button type="button" class="seta prox" data-seta="1" aria-label="Próxima foto">›</button>' +
+          '<div class="pontos">' + sl.map(function (_, k) { return '<button type="button" data-slide="' + k + '" aria-label="Foto ' + (k + 1) + '"' + (k === slide ? ' class="on"' : "") + '></button>'; }).join("") + '</div>' : "") +
+      '</div>' +
+      '<div class="mdet">' +
+        '<p class="regiao">' + esc(i.regiao) + '</p><h3 id="modalTitulo">' + esc(i.nome) + '</h3>' +
+        '<p class="ficha">' + esc(ficha.join(" · ")) + '</p>' +
+        (i.entrega ? '<p class="entrega"><b>Entrega:</b> ' + esc(i.entrega) + '</p>' : "") +
+        (i.descricao ? '<p class="desc">' + esc(i.descricao) + '</p>' : "") +
+        (i.tipologias && i.tipologias.length ? '<p class="mrot">Escolha a planta</p><div class="chips tips">' + i.tipologias.map(function (x, k) { return '<button type="button" data-tip="' + k + '"' + (k === tip ? ' class="on"' : "") + '>' + esc(x.nome) + (x.area ? " · " + esc(x.area) : "") + '</button>'; }).join("") + '</div>' : "") +
+        (i.diferenciais && i.diferenciais.length ? '<p class="mrot">Diferenciais</p><ul class="difs">' + i.diferenciais.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul>' : "") +
+        '<div class="macoes">' +
+          '<a class="btn btn-claro" target="_blank" rel="noopener" href="https://wa.me/' + S.whatsapp + "?text=" + encodeURIComponent(msg) + '">Falar com um corretor</a>' +
+          '<button type="button" class="btn btn-contorno" data-fav aria-pressed="' + fav + '">' + (fav ? "♥ Salvo" : "♡ Salvar") + '</button>' +
+          '<button type="button" class="btn btn-contorno" data-share>Compartilhar</button>' +
+        '</div>' +
+        '<button type="button" class="cad-link" data-cadastrar>Quero receber novidades e condições deste imóvel →</button>' +
+        '<div class="mlinks">' + links.join("") + '</div>' +
+        '<p class="aviso" id="avisoModal" aria-live="polite"></p>' +
+      '</div>';
+  }
+
+  function abre(idx, voltaFoco) {
+    atual = LISTA[idx]; if (!atual) return;
+    slide = 0; tip = 0; ultimoFoco = voltaFoco || null;
+    desenha();
+    if (modal.showModal) { if (!modal.open) modal.showModal(); } else modal.setAttribute("open", "");
+    document.body.style.overflow = "hidden";
+    try { history.replaceState(null, "", "#imovel-" + slug(atual.nome)); } catch (e) {}
+  }
+  function fecha() {
+    if (modal.close) { if (modal.open) modal.close(); } else modal.removeAttribute("open");
+  }
+  modal.addEventListener("close", function () {
+    document.body.style.overflow = menu.hidden ? "" : "hidden"; atual = null;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
+  });
+  function aviso(t) { var a = $("#avisoModal"); if (a) a.textContent = t; }
+  function vaiPara(k) {
+    var n = slidesDe(atual, LISTA.indexOf(atual)).length;
+    slide = (k + n) % n;
+    $(".trilho", corpo).style.transform = "translateX(-" + slide * 100 + "%)";
+    $$(".pontos button", corpo).forEach(function (b, x) { b.classList.toggle("on", x === slide); });
+  }
+
+  grade.addEventListener("click", function (e) {
+    var c = e.target.closest(".cartao"); if (c) abre(Number(c.dataset.i), c);
+  });
+  modal.addEventListener("click", function (e) {
+    if (e.target === modal || e.target.closest("[data-fechar]")) return fecha();
+    var b;
+    if ((b = e.target.closest("[data-seta]"))) return vaiPara(slide + Number(b.dataset.seta));
+    if ((b = e.target.closest("[data-slide]"))) return vaiPara(Number(b.dataset.slide));
+    if ((b = e.target.closest("[data-tip]"))) { tip = Number(b.dataset.tip); var s0 = slide; desenha(); slide = s0; return; }
+    if (e.target.closest("[data-fav]")) {
+      var l = favs(), k = slug(atual.nome), p = l.indexOf(k);
+      if (p >= 0) l.splice(p, 1); else l.push(k);
+      salvaFavs(l); desenha(); aviso(p >= 0 ? "Removido dos salvos." : "Salvo neste aparelho."); return;
+    }
+    if (e.target.closest("[data-cadastrar]")) {
+      var nomeImovel = atual.nome; ultimoFoco = null; fecha();
+      if (window.abrirCadastro) window.abrirCadastro(nomeImovel);
+      return;
+    }
+    if (e.target.closest("[data-share]")) {
+      var url = location.origin && location.origin !== "null" ? location.origin + location.pathname + "#imovel-" + slug(atual.nome) : location.href;
+      if (navigator.share) { navigator.share({ title: atual.nome, text: atual.nome + " · " + atual.regiao, url: url }).catch(function () {}); }
+      else if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function () { aviso("Link copiado."); }, function () { aviso(url); }); }
+      else aviso(url);
+    }
+  });
+  modal.addEventListener("keydown", function (e) {
+    if (!atual) return;
+    if (e.key === "ArrowRight") vaiPara(slide + 1);
+    if (e.key === "ArrowLeft") vaiPara(slide - 1);
+  });
+  // Deslizar a foto no celular.
+  var x0 = null;
+  modal.addEventListener("touchstart", function (e) { x0 = e.target.closest(".galeria") ? e.touches[0].clientX : null; }, { passive: true });
+  modal.addEventListener("touchend", function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) vaiPara(slide + (dx < 0 ? 1 : -1));
+  });
+  // Link direto para um imóvel (#imovel-nome).
+  function abrePorLink() {
+    var m = /^#imovel-(.+)$/.exec(location.hash); if (!m) return;
+    for (var k = 0; k < LISTA.length; k++) if (slug(LISTA[k].nome) === m[1]) { abre(k); return; }
+  }
+  abrePorLink();
+
+  // ===== Cadastro opcional (vira lead no CRM; o WhatsApp é só o próximo passo) =====
+  var cad = $("#cadForm");
+  if (cad) {
+    unicos("tipo").forEach(function (t) { cad.elements.tipo.add(new Option(t, t)); });
+    unicos("regiao").forEach(function (r) { cad.elements.regiao.add(new Option(r, r)); });
+    var cadStatus = $("#cadStatus"), cadOk = $("#cadOk"), cadBtn = $("#cadEnviar"), cadAviso = $("#cadImovelAviso");
+
+    // Quem abriu o cadastro de dentro de um imóvel manda o nome dele junto.
+    window.abrirCadastro = function (nomeImovel) {
+      cad.elements.imovel.value = nomeImovel || "";
+      cadAviso.hidden = !nomeImovel;
+      cadAviso.textContent = nomeImovel ? "Você demonstrou interesse em: " + nomeImovel : "";
+      $("#cadastro").scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(function () { cad.elements.nome.focus({ preventScroll: true }); }, 450);
+    };
+
+    var zapDoCadastro = function (d) {
+      var partes = ["Olá! Acabei de me cadastrar no site. Meu nome é " + d.nome + "."];
+      if (d.imovel) partes.push("Tenho interesse no " + d.imovel + ".");
+      var perfil = [d.tipo, d.regiao, d.quartos && "quartos: " + d.quartos, d.faixa].filter(Boolean).join(" · ");
+      if (perfil) partes.push("Procuro: " + perfil + ".");
+      return "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(partes.join(" "));
+    };
+
+    cad.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = new FormData(cad), d = {};
+      ["nome", "telefone", "email", "tipo", "regiao", "quartos", "faixa", "imovel", "mensagem", "website"].forEach(function (k) { d[k] = String(f.get(k) || "").trim(); });
+      d.consentimento = cad.elements.consentimento.checked;
+      cadStatus.className = "cad-status";
+      if (d.nome.length < 2) { cadStatus.textContent = "Informe seu nome."; cad.elements.nome.focus(); return; }
+      if (d.telefone.replace(/\D/g, "").length < 10) { cadStatus.textContent = "Informe o telefone com DDD."; cad.elements.telefone.focus(); return; }
+      if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) { cadStatus.textContent = "Esse e-mail parece incorreto."; cad.elements.email.focus(); return; }
+      if (!d.consentimento) { cadStatus.textContent = "Marque a caixa de concordância para enviar."; return; }
+
+      cadBtn.disabled = true; cadStatus.textContent = "Enviando…";
+      var link = zapDoCadastro(d);
+      fetch(S.cadastroApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, erro: j.erro }; }); })
+        .then(function (res) {
+          if (res.ok) {
+            cadStatus.textContent = ""; cad.reset(); cad.elements.imovel.value = ""; cadAviso.hidden = true;
+            cadOk.hidden = false; $("#cadZap").href = link;
+          } else {
+            cadStatus.className = "cad-status erro";
+            cadStatus.innerHTML = esc(res.erro || "Não foi possível enviar agora.") + ' <a href="' + link + '" target="_blank" rel="noopener">Falar pelo WhatsApp</a>';
+          }
+        })
+        .catch(function () {
+          cadStatus.className = "cad-status erro";
+          cadStatus.innerHTML = 'Sem conexão com o cadastro agora. <a href="' + link + '" target="_blank" rel="noopener">Falar pelo WhatsApp</a>';
+        })
+        .then(function () { cadBtn.disabled = false; });
+    });
+  }
+
+  // Números da vitrine na seção "Quem somos".
+  var cont = function (e) { return LISTA.filter(function (i) { return i.estagio === e; }).length; };
+  $("#numeros").innerHTML = [["lancamento", "Lançamentos"], ["construcao", "Em construção"], ["pronto", "Prontos para morar"]]
+    .map(function (x) { return "<li><b>" + cont(x[0]) + "</b><span>" + x[1] + "</span></li>"; }).join("");
+
   // Formulário de contato: monta a mensagem e abre o WhatsApp (sem servidor).
   $("#contatoForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var d = new FormData(e.target);
     var texto = "Olá! Meu nome é " + d.get("nome") + ".\nAssunto: " + d.get("assunto") + "." +
-      (d.get("msg") ? "\nMensagem: " + d.get("msg") : "") + "\nMeu WhatsApp: " + d.get("fone");
+      (d.get("msg") ? "\nMensagem: " + d.get("msg") : "") + "\nTelefone: " + d.get("fone") + (d.get("email") ? "\nE-mail: " + d.get("email") : "");
     window.open("https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(texto), "_blank", "noopener");
+  });
+
+  // Cadastro de novidades: sem servidor, manda o e-mail pelo WhatsApp da equipe.
+  $("#newsForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = new FormData(e.target).get("email");
+    window.open("https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent("Olá! Quero receber novidades e lançamentos. Meu e-mail: " + email), "_blank", "noopener");
+    e.target.reset();
   });
 })();

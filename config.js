@@ -8,5 +8,8 @@ window.SITE = {
   email: "contato@valeraomendes.digital",
   endereco: "Recife – PE",
   instagram: "",
+  facebook: "",
+  /* Rota do CRM que recebe o cadastro opcional (vira lead pros SDRs). */
+  cadastroApi: "https://crm.valeraomendes.digital/api/site/cadastro",
   crm: "https://crm.valeraomendes.digital",
 };
