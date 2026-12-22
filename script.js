@@ -16,7 +16,7 @@
     $$('[data-link="' + r + '"]').forEach(function (a) {
       if (!url) { (a.closest("[data-rede]") || a).hidden = true; return; }
       a.href = url; a.target = "_blank"; a.rel = "noopener";
-      if (!a.children.length) a.textContent = "/" + url.replace(/\/+$/, "").split("/").pop();
+      if (!a.children.length) a.textContent = (r === "instagram" ? "@" : "/") + url.replace(/\/+$/, "").split("/").pop();
     });
   });
   var crm = $("[data-crm]"); if (crm) crm.href = S.crm;
@@ -64,7 +64,7 @@
 
   // Filtros.
   var form = $("#filtros"), grade = $("#grade"), vazio = $("#vazio"), contagem = $("#contagem");
-  var estagio = "", grupos = { quartos: "", vagas: "" };
+  var estagio = "", grupos = { vagas: "" };
   var unicos = function (campo) { return LISTA.map(function (i) { return i[campo]; }).filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort(); };
   unicos("tipo").forEach(function (t) { form.elements.tipo.add(new Option(t, t)); });
   unicos("regiao").forEach(function (r) { form.elements.regiao.add(new Option(r, r)); });
@@ -86,26 +86,65 @@
   }
   function tom(idx) { return (idx * 47 + 200) % 360; }
 
+  // Números de verdade a partir dos textos ("R$ 489.000", "85 a 98 m²", "Previsão: dez/2029").
+  var MESES = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  var valor = function (i) { var n = parseInt(String(i.preco || "").replace(/\D/g, ""), 10); return isNaN(n) ? null : n; };
+  var areaMax = function (i) { var ns = String(i.area || "").match(/\d+([.,]\d+)?/g); return ns ? Math.max.apply(null, ns.map(function (x) { return parseFloat(x.replace(",", ".")); })) : 0; };
+  var quando = function (i) { if (i.estagio === "pronto") return 0; var m = String(i.entrega || "").toLowerCase().match(/([a-zç]{3})\/(\d{4})/); return m ? Number(m[2]) * 12 + (MESES[m[1]] || 6) : 99999; };
+  var semAcento = function (s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+
+  // Faixa de preço: o controle vai de 0 a 100 (%), do menor ao maior preço da vitrine.
+  var precos = LISTA.map(valor).filter(function (v) { return v; });
+  var pMin = precos.length ? Math.min.apply(null, precos) : 0, pMax = precos.length ? Math.max.apply(null, precos) : 0;
+  var tetoPreco = function () { var p = Number(form.elements.preco.value); if (p >= 100) return null; var bruto = pMin + (pMax - pMin) * (p / 100); return Math.ceil(bruto / 10000) * 10000; };
+  var reais = function (n) { return n >= 1000000 ? "R$ " + (n / 1000000).toFixed(n % 1000000 ? 2 : 0).replace(".", ",").replace(/,?0+$/, "") + " mi" : "R$ " + Math.round(n / 1000) + " mil"; };
+
+  // Diferenciais: só os que existem em algum imóvel (cada um junta nomes parecidos).
+  var DIFS = [["Piscina", "piscina"], ["Academia", "academia"], ["Espaço gourmet", "gourmet|churrasqueira"], ["Pet friendly", "pet"], ["Rooftop", "rooftop"], ["Coworking", "coworking"], ["Playground", "playground|brinquedoteca"], ["Salão de festas", "festas"], ["Quadra", "quadra"], ["Segurança 24h", "seguranca|portaria"]];
+  var temDif = function (i, k) { var alvo = semAcento((i.diferenciais || []).join(" | ")); return new RegExp(DIFS[k][1]).test(alvo); };
+  var difsOn = {};
+  $("#chipsDifs").innerHTML = DIFS.map(function (d, k) { return LISTA.some(function (i) { return temDif(i, k); }) ? '<button type="button" data-k="' + k + '">' + esc(d[0]) + "</button>" : ""; }).join("");
+
   function render() {
-    var f = { tipo: form.elements.tipo.value, regiao: form.elements.regiao.value };
+    var el = form.elements, teto = tetoPreco(), busca = semAcento(el.q.value.trim()), areaMin = Number(el.area.value) || 0;
+    var difs = Object.keys(difsOn);
     var itens = LISTA.filter(function (i) {
       if (estagio && i.estagio !== estagio) return false;
-      if (f.tipo && i.tipo !== f.tipo) return false;
-      if (f.regiao && i.regiao !== f.regiao) return false;
+      if (el.tipo.value && i.tipo !== el.tipo.value) return false;
+      if (el.regiao.value && i.regiao !== el.regiao.value) return false;
       if (grupos.vagas && (i.vagas || 0) < Number(grupos.vagas)) return false;
-      if (grupos.quartos !== "") {
-        var q = Number(grupos.quartos);
+      if (el.quartos.value !== "") {
+        var q = Number(el.quartos.value);
         if (q === 4 ? i.quartos < 4 : i.quartos !== q) return false;
       }
+      if (teto && (valor(i) || Infinity) > teto) return false;
+      if (areaMin && areaMax(i) < areaMin) return false;
+      if (el.tour.checked && !i.tour) return false;
+      if (el.book.checked && !i.book) return false;
+      for (var d = 0; d < difs.length; d++) if (!temDif(i, Number(difs[d]))) return false;
+      if (busca && semAcento([i.nome, i.regiao, i.tipo, i.descricao, (i.diferenciais || []).join(" ")].join(" ")).indexOf(busca) < 0) return false;
       return true;
     });
+    var ord = el.ordem.value;
+    if (ord === "menor") itens.sort(function (x, y) { return (valor(x) || Infinity) - (valor(y) || Infinity); });
+    else if (ord === "maior") itens.sort(function (x, y) { return (valor(y) || 0) - (valor(x) || 0); });
+    else if (ord === "area") itens.sort(function (x, y) { return areaMax(y) - areaMax(x); });
+    else if (ord === "entrega") itens.sort(function (x, y) { return quando(x) - quando(y); });
     grade.innerHTML = itens.map(cartao).join("");
     vazio.hidden = itens.length > 0;
     contagem.textContent = itens.length + (itens.length === 1 ? " imóvel encontrado" : " imóveis encontrados");
+
+    // Resumo: preço escolhido, quantos filtros ativos e quantos "mais filtros" estão ligados.
+    $("#precoTxt").textContent = teto ? reais(teto) : "Qualquer valor";
+    form.elements.preco.style.setProperty("--p", form.elements.preco.value + "%");
+    var extras = difs.length + (areaMin ? 1 : 0) + (el.tour.checked ? 1 : 0) + (el.book.checked ? 1 : 0) + (estagio ? 1 : 0) + (grupos.vagas ? 1 : 0) + (teto ? 1 : 0);
+    var ativos = extras + (el.tipo.value ? 1 : 0) + (el.regiao.value ? 1 : 0) + (el.quartos.value !== "" ? 1 : 0) + (busca ? 1 : 0);
+    var badge = $("#extraBadge"); badge.hidden = !extras; badge.textContent = extras;
+    $("#limpar").hidden = !ativos;
   }
 
   function marcaAbas() {
-    $$(".aba").forEach(function (b) { var on = b.dataset.estagio === estagio; b.classList.toggle("ativa", on); b.setAttribute("aria-selected", on); });
+    $$(".aba").forEach(function (b) { var on = b.dataset.estagio === estagio; b.classList.toggle("ativa", on); b.setAttribute("aria-pressed", on); });
   }
   function escolheEstagio(v) { estagio = v; marcaAbas(); render(); }
 
@@ -121,13 +160,32 @@
       });
     });
   });
+  // Diferenciais: pode marcar vários.
+  $$("#chipsDifs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.dataset.k, on = !difsOn[k];
+      if (on) difsOn[k] = true; else delete difsOn[k];
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+      render();
+    });
+  });
+  // Mais filtros: abre e fecha o painel extra.
+  $("#maisFiltros").addEventListener("click", function () {
+    var extra = $("#filtrosExtra"), abre = extra.hidden;
+    extra.hidden = !abre; this.setAttribute("aria-expanded", abre); this.classList.toggle("on", abre);
+  });
 
   function limpar() {
-    form.reset(); estagio = ""; grupos = { quartos: "", vagas: "" };
-    $$(".chips button").forEach(function (x) { x.classList.remove("on"); });
+    form.reset(); form.elements.ordem.value = ""; estagio = ""; grupos = { vagas: "" }; difsOn = {};
+    $$(".chips button:not(.aba)").forEach(function (x) { x.classList.remove("on"); x.removeAttribute("aria-pressed"); });
     marcaAbas(); render();
   }
   form.addEventListener("change", render);
+  form.addEventListener("submit", function (e) { e.preventDefault(); });
+  var esperaBusca = null;
+  form.elements.q.addEventListener("input", function () { clearTimeout(esperaBusca); esperaBusca = setTimeout(render, 160); });
+  form.elements.preco.addEventListener("input", render);
+  form.elements.ordem.addEventListener("change", render);
   $("#limpar").addEventListener("click", limpar);
   $("#limpar2").addEventListener("click", limpar);
   $$(".aba").forEach(function (a) { a.addEventListener("click", function () { escolheEstagio(a.dataset.estagio); }); });
@@ -145,10 +203,11 @@
     if (i.fotos && i.fotos.length) return i.fotos.map(function (u) { return { url: u }; });
     return ROTULOS_SLIDE.map(function (r, k) { return { rotulo: r, h: (tom(idx) + k * 14) % 360 }; });
   }
-  function slideHtml(s, i) {
+  function slideHtml(s, i, ativo) {
+    var a = ativo ? " ativo" : "";
     return s.url
-      ? '<div class="slide" role="img" aria-label="' + esc(i.nome) + '" style="background-image:url(\'' + esc(s.url) + '\')"></div>'
-      : '<div class="slide sem" style="--h:' + s.h + '"><svg><use href="#skyline"/></svg><span class="slide-rotulo">' + esc(s.rotulo) + ' · imagem ilustrativa</span></div>';
+      ? '<div class="slide' + a + '" role="img" aria-label="' + esc(i.nome) + '" style="background-image:url(\'' + esc(s.url) + '\')"></div>'
+      : '<div class="slide sem' + a + '" style="--h:' + s.h + '"><svg><use href="#skyline"/></svg><span class="slide-rotulo">' + esc(s.rotulo) + ' · imagem ilustrativa</span></div>';
   }
 
   function desenha() {
@@ -177,7 +236,7 @@
 
     corpo.innerHTML =
       '<div class="galeria" aria-roledescription="carrossel">' +
-        '<div class="trilho" style="transform:translateX(-' + slide * 100 + '%)">' + sl.map(function (s) { return slideHtml(s, i); }).join("") + '</div>' +
+        '<div class="trilho">' + sl.map(function (s, k) { return slideHtml(s, i, k === slide); }).join("") + '</div>' +
         '<span class="etiqueta ' + i.estagio + '">' + esc(i.destaque || ROTULO[i.estagio]) + '</span>' +
         (sl.length > 1 ? '<button type="button" class="seta ant" data-seta="-1" aria-label="Foto anterior">‹</button><button type="button" class="seta prox" data-seta="1" aria-label="Próxima foto">›</button>' +
           '<div class="pontos">' + sl.map(function (_, k) { return '<button type="button" data-slide="' + k + '" aria-label="Foto ' + (k + 1) + '"' + (k === slide ? ' class="on"' : "") + '></button>'; }).join("") + '</div>' : "") +
@@ -218,11 +277,39 @@
     if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
   });
   function aviso(t) { var a = $("#avisoModal"); if (a) a.textContent = t; }
+  // Troca de foto com transição de cortina: a nova imagem é revelada de um lado ao outro.
+  var cortinaFim = null;
   function vaiPara(k) {
     var n = slidesDe(atual, LISTA.indexOf(atual)).length;
-    slide = (k + n) % n;
-    $(".trilho", corpo).style.transform = "translateX(-" + slide * 100 + "%)";
+    var novoIdx = ((k % n) + n) % n;
+    if (novoIdx === slide) return;
+    // Sentido: "próxima" revela da direita para a esquerda; "anterior", ao contrário.
+    var avanca = k >= n ? true : k < 0 ? false : k > slide;
+    if (cortinaFim) cortinaFim();
+    var slides = $$(".slide", corpo), velho = slides[slide], novo = slides[novoIdx];
+    slide = novoIdx;
     $$(".pontos button", corpo).forEach(function (b, x) { b.classList.toggle("on", x === slide); });
+    var movimento = !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!movimento || !velho || !novo) {
+      slides.forEach(function (el, x) { el.classList.toggle("ativo", x === slide); });
+      return;
+    }
+    novo.classList.add("ativo", "cortina");
+    novo.style.transition = "none";
+    novo.style.clipPath = avanca ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    novo.classList.toggle("volta", !avanca);
+    void novo.offsetWidth;
+    novo.style.transition = "";
+    novo.style.clipPath = "inset(0 0 0 0)";
+    var feito = false, limite = null;
+    cortinaFim = function () {
+      if (feito) return;
+      feito = true; cortinaFim = null; clearTimeout(limite);
+      velho.classList.remove("ativo");
+      novo.classList.remove("cortina", "volta"); novo.style.clipPath = ""; novo.style.transition = "";
+    };
+    limite = setTimeout(cortinaFim, 900);
+    novo.addEventListener("transitionend", cortinaFim, { once: true });
   }
 
   grade.addEventListener("click", function (e) {
@@ -237,7 +324,9 @@
     if (e.target.closest("[data-fav]")) {
       var l = favs(), k = slug(atual.nome), p = l.indexOf(k);
       if (p >= 0) l.splice(p, 1); else l.push(k);
-      salvaFavs(l); desenha(); aviso(p >= 0 ? "Removido dos salvos." : "Salvo neste aparelho."); return;
+      salvaFavs(l); desenha(); aviso(p >= 0 ? "Removido dos salvos." : "Salvo neste aparelho.");
+      if (p < 0) { var bf = $("[data-fav]", corpo); if (bf) bf.classList.add("pop"); }
+      return;
     }
     if (e.target.closest("[data-cadastrar]")) {
       var nomeImovel = atual.nome; ultimoFoco = null; fecha();

@@ -19,6 +19,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cenas.css">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -62,8 +63,13 @@
 
   <main id="inicio">
     <section class="hero">
-      <svg class="hero-skyline" aria-hidden="true"><use href="#skyline"/></svg>
-      <div class="hero-sol" aria-hidden="true"></div>
+      <div class="ceu" id="ceu" aria-hidden="true"></div>
+      <div class="cidade" id="cidade" aria-hidden="true"></div>
+      <div class="cidade-painel">
+        <p class="cidade-dica" id="cidadeDica"></p>
+        <button type="button" class="cidade-reset" id="cidadeReset" hidden>Apagar luzes</button>
+      </div>
+      <div class="cidade-toast" id="cidadeToast" role="status" aria-live="polite" hidden></div>
       <div class="hero-conteudo">
         <p class="sobretitulo">Recife e região</p>
         <h1>Encontre o imóvel<br>da <em>sua história</em></h1>
@@ -74,25 +80,51 @@
 
     <section class="busca" aria-label="Pesquisar imóveis">
       <form id="filtros" autocomplete="off">
-        <label class="campo">Tipo do imóvel
-          <select name="tipo"><option value="">Todos</option></select>
-        </label>
-        <label class="campo">Região
-          <select name="regiao"><option value="">Todas</option></select>
-        </label>
-        <fieldset class="campo" data-grupo="quartos">
-          <legend>Quartos</legend>
-          <div class="chips">
-            <button type="button" data-v="0">Studio</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4+</button>
-          </div>
-        </fieldset>
-        <fieldset class="campo" data-grupo="vagas">
-          <legend>Vagas</legend>
-          <div class="chips">
-            <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3+</button>
-          </div>
-        </fieldset>
-        <button type="button" class="btn btn-contorno" id="limpar">Limpar</button>
+        <div class="f-barra">
+          <label class="f-busca">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+            <span class="sr-only">Buscar</span>
+            <input type="search" name="q" placeholder="Empreendimento, bairro ou diferencial">
+          </label>
+          <select name="tipo" aria-label="Tipo do imóvel"><option value="">Tipo do imóvel</option></select>
+          <select name="regiao" aria-label="Região"><option value="">Região</option></select>
+          <select name="quartos" aria-label="Quartos"><option value="">Quartos</option><option value="0">Studio</option><option value="1">1 quarto</option><option value="2">2 quartos</option><option value="3">3 quartos</option><option value="4">4+ quartos</option></select>
+          <button type="button" class="f-mais" id="maisFiltros" aria-expanded="false" aria-controls="filtrosExtra">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+            <span>Filtros</span><b class="f-badge" id="extraBadge" hidden></b>
+          </button>
+          <button type="button" class="f-limpar" id="limpar" hidden>Limpar</button>
+        </div>
+        <div class="f-extra" id="filtrosExtra" hidden>
+          <fieldset class="campo">
+            <legend>Estágio</legend>
+            <div class="chips f-estagio">
+              <button type="button" class="aba ativa" data-estagio="" aria-pressed="true">Todos</button><button type="button" class="aba" data-estagio="lancamento" aria-pressed="false">Lançamento</button><button type="button" class="aba" data-estagio="construcao" aria-pressed="false">Em obras</button><button type="button" class="aba" data-estagio="pronto" aria-pressed="false">Pronto</button>
+            </div>
+          </fieldset>
+          <label class="campo f-preco">
+            <span class="f-rot">Preço até <output id="precoTxt">Qualquer valor</output></span>
+            <input type="range" name="preco" min="0" max="100" step="1" value="100">
+          </label>
+          <fieldset class="campo" data-grupo="vagas">
+            <legend>Vagas</legend>
+            <div class="chips"><button type="button" data-v="1">1+</button><button type="button" data-v="2">2+</button><button type="button" data-v="3">3+</button></div>
+          </fieldset>
+          <label class="campo">Área mínima
+            <select name="area"><option value="">Qualquer</option><option value="30">30 m²+</option><option value="50">50 m²+</option><option value="70">70 m²+</option><option value="100">100 m²+</option><option value="150">150 m²+</option></select>
+          </label>
+          <fieldset class="campo f-difs">
+            <legend>Diferenciais</legend>
+            <div class="chips" id="chipsDifs"></div>
+          </fieldset>
+          <fieldset class="campo">
+            <legend>Material</legend>
+            <div class="f-toggles">
+              <label class="tg"><input type="checkbox" name="tour"><span>Com tour virtual</span></label>
+              <label class="tg"><input type="checkbox" name="book"><span>Com book</span></label>
+            </div>
+          </fieldset>
+        </div>
       </form>
     </section>
 
@@ -102,14 +134,13 @@
           <p class="sobretitulo escuro">Nossa vitrine</p>
           <h2>Imóveis selecionados<br>para você</h2>
         </div>
-        <div class="abas" role="tablist" aria-label="Estágio da obra">
-          <button role="tab" class="aba ativa" data-estagio="" aria-selected="true">Todos</button>
-          <button role="tab" class="aba" data-estagio="lancamento" aria-selected="false">Lançamento</button>
-          <button role="tab" class="aba" data-estagio="construcao" aria-selected="false">Em construção</button>
-          <button role="tab" class="aba" data-estagio="pronto" aria-selected="false">Pronto para morar</button>
-        </div>
       </div>
-      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <div class="vitrine-barra">
+        <p class="contagem" id="contagem" aria-live="polite"></p>
+        <label class="f-ordem">Ordenar por
+          <select name="ordem" form="filtros"><option value="">Destaques</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="area">Maior área</option><option value="entrega">Entrega mais próxima</option></select>
+        </label>
+      </div>
       <div class="grade" id="grade"></div>
       <p class="vazio" id="vazio" hidden>Nenhum imóvel com esses filtros. <button class="link" id="limpar2">Limpar filtros</button></p>
     </section>
@@ -233,5 +264,6 @@
   <script src="config.js"></script>
   <script src="imoveis.js"></script>
   <script src="script.js"></script>
+  <script src="interativo.js"></script>
 </body>
 </html>

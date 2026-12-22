@@ -7,7 +7,7 @@ window.SITE = {
   telefone: "(81) 98103-0087",
   email: "contato@valeraomendes.digital",
   endereco: "Recife – PE",
-  instagram: "",
+  instagram: "https://www.instagram.com/valeraomendes/",
   facebook: "",
   /* Rota do CRM que recebe o cadastro opcional (vira lead pros SDRs). */
   cadastroApi: "https://crm.valeraomendes.digital/api/site/cadastro",

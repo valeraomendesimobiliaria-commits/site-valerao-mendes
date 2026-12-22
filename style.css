@@ -409,3 +409,481 @@ html[data-tema="escuro"] .mdoc b { color: #fff; }
 html[data-tema="escuro"] .perto { color: #b9c6e6; }
 html[data-tema="escuro"] .specs div, html[data-tema="escuro"] .mdoc { background: #0b1d46; }
 @media (max-width: 480px) { .mdocs { grid-template-columns: 1fr; } }
+
+/* Correção: a coluna de informações rola dentro da janela */
+.modal-corpo { grid-template-rows: minmax(0, 1fr); max-height: 92vh; max-height: 92dvh; }
+.galeria { min-height: 0; }
+.mdet { min-height: 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--laranja) transparent; padding-bottom: 36px; }
+.mdet::-webkit-scrollbar { width: 8px; }
+.mdet::-webkit-scrollbar-thumb { background: var(--laranja); border-radius: 8px; }
+/* Ficha: cada item com sua borda (sem faixa vazia ao lado do último) */
+.specs { background: none; border: 0; gap: 8px; }
+.specs div { border: 1px solid var(--linha); border-radius: 2px; }
+@media (max-width: 800px) {
+  .modal-corpo { grid-template-rows: none; max-height: none; height: 100%; overflow-y: auto; }
+  .mdet { max-height: none; overflow: visible; }
+}
+
+/* ===== Galeria com transição de cortina ===== */
+.trilho { position: relative; display: block; height: 100%; min-height: 420px; transform: none !important; transition: none; }
+.slide { position: absolute; inset: 0; flex: none; min-height: 0; opacity: 0; visibility: hidden; }
+.slide.ativo { opacity: 1; visibility: visible; z-index: 1; }
+.slide.cortina { z-index: 2; transition: clip-path .75s cubic-bezier(.65, 0, .35, 1); will-change: clip-path; }
+@media (max-width: 800px) { .trilho { min-height: 260px; } }
+@media (prefers-reduced-motion: reduce) { .slide.cortina { transition: none; } }
+
+/* ===== Interativo: cidade de janelas na abertura ===== */
+.cidade { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 38%; min-height: 190px; display: flex; align-items: flex-end; gap: 6px; padding: 0 0 0 4px; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
+.pred { flex: none; display: grid; grid-template-columns: repeat(var(--cols), 14px); gap: 7px; align-content: start; padding: 12px 9px 0; background: linear-gradient(180deg, #0b1d47, #071229); border-radius: 3px 3px 0 0; position: relative; box-shadow: inset 0 1px 0 #ffffff12; align-self: flex-end; }
+.j { display: block; width: 14px; height: 18px; border-radius: 1px; background: #14316e; transition: background .9s ease, box-shadow .9s ease; }
+.j.acesa { background: #ffc15a; box-shadow: 0 0 14px 4px rgba(255, 193, 90, .75); transition-duration: .06s; }
+.j.fixa { background: #ffd682; box-shadow: 0 0 10px 2px rgba(255, 193, 90, .6); transition-duration: .2s; }
+.pred.completo { box-shadow: 0 0 40px 6px rgba(255, 154, 31, .55), inset 0 1px 0 #ffffff30; animation: pred-brilha 1.2s ease 2; }
+@keyframes pred-brilha { 50% { box-shadow: 0 0 70px 14px rgba(255, 193, 90, .85), inset 0 1px 0 #ffffff50; } }
+.fagulha { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffc15a 60%, transparent 72%); pointer-events: none; animation: fagulha 1s ease-out forwards; }
+@keyframes fagulha { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
+.cidade-painel { position: absolute; z-index: 4; right: var(--pad); bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 2 * var(--pad)); pointer-events: none; }
+.cidade-dica { margin: 0; padding: 7px 14px; border-radius: 999px; background: #071229d9; color: #dbe7ff; font-size: .74rem; font-weight: 500; letter-spacing: .02em; }
+.cidade-reset { pointer-events: auto; padding: 7px 14px; border: 1px solid #ffffff44; border-radius: 999px; background: #071229d9; color: #ffd682; font: inherit; font-size: .72rem; font-weight: 600; cursor: pointer; }
+.cidade-reset:hover { background: #fff; color: #0a2a6b; }
+.cidade-reset[hidden] { display: none; }
+.cidade-toast { position: absolute; z-index: 5; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 12px 20px; border-radius: 999px; background: var(--grad-laranja); color: #fff; font-size: .86rem; box-shadow: 0 12px 34px rgba(0, 0, 0, .35); text-align: center; max-width: calc(100% - 32px); }
+.cidade-toast[hidden] { display: none; }
+.cidade-toast a { color: #fff; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+.cidade-toast.entra { animation: toast-entra .5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes toast-entra { from { opacity: 0; transform: translate(-50%, 18px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.hero-conteudo { z-index: 2; pointer-events: none; }
+.hero-conteudo > * { pointer-events: auto; }
+@media (max-width: 600px) { .cidade-painel { left: 16px; right: 16px; bottom: 10px; justify-content: center; } .cidade-toast { bottom: 64px; border-radius: 18px; } }
+@media (prefers-reduced-motion: reduce) { .pred.completo, .cidade-toast.entra, .fagulha { animation: none; } .j { transition: none; } }
+
+/* ===== Interativo: cartões com foco de luz e inclinação ===== */
+.cartao { position: relative; transform-style: preserve-3d; }
+.cartao::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 193, 90, .26), transparent 46%); }
+@media (hover: hover) {
+  .cartao:hover::before { opacity: 1; }
+  .cartao:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px); transition: transform .12s ease-out, box-shadow .25s; }
+  .cartao { transition: transform .35s ease, box-shadow .25s; }
+}
+@media (prefers-reduced-motion: reduce) { .cartao:hover { transform: none; } }
+
+/* ===== Interativo: coração que "pula" ao salvar ===== */
+.btn.pop { animation: coracao .55s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes coracao { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+
+/* ===== Abertura: céu em camadas (fim de tarde no claro, noite no escuro) ===== */
+.hero { --cidade-h: clamp(150px, 30vh, 280px); padding: 130px var(--pad) calc(var(--cidade-h) + 56px); }
+.hero h1 { font-size: clamp(2.5rem, min(7vw, 10.5vh), 5.6rem); text-shadow: 0 2px 34px rgba(3, 8, 22, .5); }
+.hero-sub { text-shadow: 0 1px 14px rgba(3, 8, 22, .5); }
+.cidade { height: var(--cidade-h); min-height: 0; }
+.ceu { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.camada { position: absolute; left: -40px; right: -40px; will-change: transform; transition: transform .35s ease-out; }
+.camada.estrelas, .camada.astros { top: 0; bottom: 0; }
+
+/* Estrelas */
+.camada.estrelas { opacity: .32; -webkit-mask-image: linear-gradient(#000 0%, transparent 62%); mask-image: linear-gradient(#000 0%, transparent 62%); transition: opacity 1s, transform .35s ease-out; }
+.estrela { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(200, 220, 255, .7); opacity: .2; animation: cintila var(--d) ease-in-out var(--a) infinite; }
+@keyframes cintila { 0%, 100% { opacity: .12; transform: scale(.75); } 50% { opacity: .95; transform: scale(1.2); } }
+
+/* Sol (fim de tarde) e lua (noite) */
+.sol, .lua { position: absolute; border-radius: 50%; transition: opacity 1s ease, transform 1.2s ease; }
+.sol { right: 13%; top: 44%; width: 150px; height: 150px; background: radial-gradient(circle, #fff7d6 0%, #ffd682 34%, rgba(255, 154, 31, 0) 70%); box-shadow: 0 0 130px 70px rgba(255, 170, 60, .42); animation: sol-pulsa 6s ease-in-out infinite; }
+@keyframes sol-pulsa { 50% { box-shadow: 0 0 160px 90px rgba(255, 170, 60, .55); } }
+.lua { right: 15%; top: 13%; width: 92px; height: 92px; opacity: 0; transform: scale(.7) translateY(30px);
+  background:
+    radial-gradient(circle at 64% 36%, rgba(140, 158, 205, .55) 0 8%, transparent 9%),
+    radial-gradient(circle at 34% 58%, rgba(140, 158, 205, .5) 0 11%, transparent 12%),
+    radial-gradient(circle at 58% 74%, rgba(140, 158, 205, .45) 0 6%, transparent 7%),
+    radial-gradient(circle at 36% 30%, #fffff4, #dfe7ff 55%, #b4c4f0 100%);
+  box-shadow: 0 0 70px 20px rgba(160, 195, 255, .32); }
+
+/* Nuvens e pássaros */
+.nuvem { position: absolute; left: -35%; width: 380px; height: 64px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255, 255, 255, .26), transparent 70%); filter: blur(7px); animation: nuvem-passa var(--t, 90s) linear infinite; }
+.nuvem.n1 { top: 17%; --t: 85s; }
+.nuvem.n2 { top: 29%; width: 520px; height: 78px; --t: 120s; animation-delay: -45s; }
+.nuvem.n3 { top: 9%; width: 300px; --t: 150s; animation-delay: -100s; opacity: .8; }
+@keyframes nuvem-passa { from { transform: translateX(0); } to { transform: translateX(190vw); } }
+.passaro { position: absolute; left: -6%; top: var(--y); width: calc(28px * var(--e)); color: rgba(6, 16, 40, .7); animation: voa var(--t) linear var(--a) infinite; transition: opacity 1s; }
+.passaro path { transform-origin: 50% 80%; animation: bate .55s ease-in-out infinite alternate; }
+@keyframes voa { from { transform: translateX(0); } to { transform: translateX(125vw); } }
+@keyframes bate { from { transform: scaleY(1); } to { transform: scaleY(.45); } }
+
+/* Estrela cadente (só à noite) */
+.meteoro { position: absolute; top: 10%; left: 22%; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); opacity: 0; transform: rotate(28deg); animation: meteoro 12s ease-in 4s infinite; display: none; }
+@keyframes meteoro { 0% { opacity: 0; transform: translate(0, 0) rotate(28deg); } 2% { opacity: 1; } 9% { opacity: 0; transform: translate(360px, 190px) rotate(28deg); } 100% { opacity: 0; transform: translate(360px, 190px) rotate(28deg); } }
+
+/* Prédios ao fundo (dois planos) e neblina entre eles */
+.camada.longe, .camada.meio { bottom: 0; display: flex; align-items: flex-end; gap: 4px; animation: aparece 1.6s ease both; }
+.camada.longe { height: 50%; }
+.camada.meio { height: 41%; animation-delay: .25s; }
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+.fundo { flex: none; display: block; border-radius: 2px 2px 0 0; }
+.longe .fundo { background-color: #2a50a6; opacity: .5; background-image: radial-gradient(circle, rgba(255, 220, 140, .75) .9px, transparent 1.5px); background-size: 9px 13px; background-position: 4px 6px; }
+.meio .fundo { background-color: #12296a; opacity: .86; background-image: radial-gradient(circle, rgba(255, 205, 120, .8) 1.1px, transparent 1.8px); background-size: 12px 17px; background-position: 5px 8px; }
+.neblina { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: linear-gradient(180deg, transparent 0%, rgba(255, 170, 70, .2) 68%, rgba(255, 196, 100, .34) 100%); }
+
+/* Prédios da frente: sobem ao entrar e têm janelas com vida própria */
+.pred { animation: sobe .95s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes sobe { from { transform: translateY(105%); } to { transform: none; } }
+.j.acesa, .j.fixa { animation: none; }
+.j.acesa { background: #ffc15a; box-shadow: 0 0 14px 4px rgba(255, 193, 90, .75); }
+.j.fixa { background: #ffd682; box-shadow: 0 0 10px 2px rgba(255, 193, 90, .6); }
+
+/* ----- Modo escuro: noite com lua, estrelas e estrela cadente ----- */
+html[data-tema="escuro"] .hero {
+  background:
+    radial-gradient(60% 50% at 18% 18%, rgba(59, 130, 246, .26), transparent 70%),
+    radial-gradient(50% 40% at 86% 28%, rgba(140, 100, 255, .15), transparent 70%),
+    linear-gradient(180deg, #02040c 0%, #06122e 42%, #0d2a66 74%, #2a3466 100%);
+}
+html[data-tema="escuro"] .camada.estrelas { opacity: 1; }
+html[data-tema="escuro"] .sol { opacity: 0; transform: translateY(70px) scale(.8); animation: none; }
+html[data-tema="escuro"] .lua { opacity: 1; transform: none; }
+html[data-tema="escuro"] .passaro { opacity: 0; }
+html[data-tema="escuro"] .nuvem { background: radial-gradient(ellipse at center, rgba(150, 180, 255, .13), transparent 70%); }
+html[data-tema="escuro"] .meteoro { display: block; }
+html[data-tema="escuro"] .longe .fundo { background-color: #14316e; opacity: .6; background-image: radial-gradient(circle, rgba(255, 214, 130, .85) .9px, transparent 1.5px); }
+html[data-tema="escuro"] .meio .fundo { background-color: #0a1a40; opacity: .92; background-image: radial-gradient(circle, rgba(255, 200, 110, .9) 1.1px, transparent 1.8px); }
+html[data-tema="escuro"] .neblina { background: linear-gradient(180deg, transparent 0%, rgba(90, 110, 230, .16) 70%, rgba(150, 120, 230, .3) 100%); }
+
+@media (max-width: 600px) {
+  .hero { padding-top: 112px; }
+  .sol { width: 110px; height: 110px; right: 6%; }
+  .lua { width: 70px; height: 70px; right: 9%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .estrela, .sol, .nuvem, .passaro, .passaro path, .meteoro, .pred, .camada.longe, .camada.meio { animation: none !important; }
+  .estrela { opacity: .6; }
+  .nuvem { left: 15%; }
+}
+
+/* ===== Prédios do fundo: silhuetas (sem grade de janelas). Só alguns prédios do plano do meio têm 1 a 3 luzes soltas e discretas ===== */
+.longe .fundo { background: linear-gradient(180deg, #3a60b5 0%, #2a4d9c 100%); opacity: .5; }
+.meio .fundo { position: relative; background: linear-gradient(180deg, #17357a 0%, #0f275f 100%); opacity: .92; }
+html[data-tema="escuro"] .longe .fundo { background: linear-gradient(180deg, #16367a 0%, #102a5e 100%); opacity: .6; }
+html[data-tema="escuro"] .meio .fundo { background: linear-gradient(180deg, #0c1e4c 0%, #081636 100%); opacity: .96; }
+.lz { position: absolute; width: 5px; height: 8px; border-radius: 1px; background: #ffd48a; box-shadow: 0 0 5px 1px rgba(255, 190, 100, .3); opacity: .55; animation: lz-pisca 60s linear var(--d, 0s) infinite; }
+html[data-tema="escuro"] .lz { opacity: .7; }
+@keyframes lz-pisca { 0%, 91% { opacity: .55; } 91.2%, 92.4% { opacity: 0; } 92.6%, 94% { opacity: .55; } 94.2%, 95.4% { opacity: 0; } 95.6%, 100% { opacity: .55; } }
+
+/* ===== Janelas da frente: maiores (18x22) para caber o mini cenário ===== */
+.pred { grid-template-columns: repeat(var(--cols), 18px); gap: 6px; padding: 12px 8px 0; }
+.j { width: 18px; height: 22px; }
+.j.acesa { box-shadow: 0 0 14px 4px var(--glow, rgba(255, 193, 90, .75)); }
+.j.fixa { box-shadow: 0 0 10px 2px var(--glow, rgba(255, 193, 90, .6)); }
+.cidade-dica:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .j::after { animation: none !important; transition: none; } }
+
+/* ===== Janelas da frente: discretas. Apagadas = vidro escuro; acesas = silhueta quente (cenas.css) ===== */
+.pred { grid-template-columns: repeat(var(--cols), 20px); gap: 6px; }
+.j { width: 20px; height: 26px; background: #112a63; }
+.j.acesa { background: #112a63; box-shadow: 0 0 10px 2px rgba(255, 150, 50, .36); }
+.j.fixa { background: #112a63; box-shadow: 0 0 8px 1px rgba(255, 150, 50, .3); }
+/* Janelas "vivas": nascem acesas e piscam 1x por minuto (brilho + cena), cada uma num momento sorteado */
+.j.v { box-shadow: 0 0 7px 1px rgba(255, 150, 50, .22); animation: janela-pisca 60s linear var(--dl, 0s) infinite; }
+.j.v.acesa, .j.v.fixa { animation: none; }
+@keyframes janela-pisca {
+  0%, 91% { box-shadow: 0 0 7px 1px rgba(255, 150, 50, .22); }
+  91.2%, 92.4% { box-shadow: none; }
+  92.6%, 94% { box-shadow: 0 0 7px 1px rgba(255, 150, 50, .22); }
+  94.2%, 95.4% { box-shadow: none; }
+  95.6%, 100% { box-shadow: 0 0 7px 1px rgba(255, 150, 50, .22); }
+}
+@media (prefers-reduced-motion: reduce) { .j.v, .lz { animation: none !important; } }
+
+/* ===== Sol: disco com borda suave, halo quente, raios discretos e um brilho no horizonte =====
+   Sem box-shadow (era ele que criava o anel azulado sobre o céu): tudo em degradês radiais quentes. */
+.sol { --s: 560px; width: var(--s); height: var(--s); right: auto; top: auto; left: calc(78% - var(--s) / 2); bottom: calc(var(--cidade-h) - 210px); border-radius: 0; box-shadow: none;
+  background:
+    radial-gradient(circle closest-side, #fffdf0 0%, #fff4c6 15%, #ffe08c 20%, #ffc766 22.5%, rgba(255, 190, 100, 0) 24.5%),
+    radial-gradient(circle closest-side, rgba(255, 218, 165, .74) 0%, rgba(255, 170, 120, .45) 26%, rgba(255, 125, 120, .21) 48%, rgba(255, 110, 130, 0) 74%),
+    radial-gradient(circle closest-side, rgba(255, 120, 140, 0) 30%, rgba(255, 130, 150, .11) 62%, rgba(255, 120, 150, 0) 100%);
+  animation: sol-respira 9s ease-in-out infinite; }
+/* raios de luz bem sutis, girando devagar */
+.sol::before { content: ""; position: absolute; inset: -30%; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 150, .13) 0deg 3deg, rgba(255, 214, 150, 0) 3deg 15deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 12%, transparent 62%); mask-image: radial-gradient(circle closest-side, #000 12%, transparent 62%);
+  animation: sol-raios 90s linear infinite; }
+/* risco de luz no horizonte, como o reflexo de uma lente */
+.sol::after { content: ""; position: absolute; left: 50%; top: 50%; width: 190%; height: 16px; transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse closest-side, rgba(255, 236, 196, .55), rgba(255, 200, 130, .18) 50%, rgba(255, 200, 130, 0)); filter: blur(3px); }
+@keyframes sol-respira { 0%, 100% { transform: scale(.97); opacity: .94; } 50% { transform: scale(1.04); opacity: 1; } }
+@keyframes sol-raios { to { transform: rotate(360deg); } }
+@media (max-width: 600px) { .sol { --s: 380px; left: calc(72% - var(--s) / 2); bottom: calc(var(--cidade-h) - 140px); } }
+@media (prefers-reduced-motion: reduce) { .sol, .sol::before { animation: none !important; } }
+
+/* Lua: o halo também em degradê (sem sombra), igual ao sol */
+.lua { box-shadow: none; }
+.lua::before { content: ""; position: absolute; inset: -120%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle closest-side, rgba(170, 200, 255, .32), rgba(120, 150, 255, .11) 45%, rgba(120, 150, 255, 0) 100%); }
+
+/* Céu do fim de tarde: o tom violeta-rosado entre o azul e o laranja evita o cinza e dá clima de pôr do sol */
+.hero { background: linear-gradient(180deg, #050d22 0%, #0a2a6b 36%, #2b5fc9 54%, #a45fa8 69%, #ef8a5a 83%, #ffc15a 100%); }
+
+/* ===== Prédios maiores + rua com carros e motos; tudo acima do painel de filtros ===== */
+.hero { --reserva: 64px; --rua-h: 42px; --base: calc(var(--reserva) + var(--rua-h)); --cidade-h: clamp(210px, 40vh, 380px); padding-bottom: calc(var(--cidade-h) + var(--base) + 24px); }
+@media (max-width: 600px) { .hero { --reserva: 40px; } }
+.cidade { bottom: calc(var(--base) + 10px); height: var(--cidade-h); }
+.camada.longe { bottom: calc(var(--base) + 4px); height: calc(var(--cidade-h) * 1.35); }
+.camada.meio { bottom: calc(var(--base) + 4px); height: calc(var(--cidade-h) * 1.12); }
+.sol { bottom: calc(var(--base) + var(--cidade-h) - 210px); }
+@media (max-width: 600px) { .sol { bottom: calc(var(--base) + var(--cidade-h) - 140px); } }
+.cidade-painel { bottom: calc(var(--base) + 10px); }
+.cidade-toast { bottom: calc(var(--base) + 16px); }
+.rua { position: absolute; left: 0; right: 0; bottom: var(--reserva); height: var(--rua-h); z-index: 2; pointer-events: none; overflow: hidden; border-top: 3px solid #2c3866; background: linear-gradient(180deg, #172042 0%, #0b1126 22%, #070a18 100%); box-shadow: 0 -6px 18px rgba(5, 10, 30, .45); }
+.rua::before { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 2px; background: repeating-linear-gradient(90deg, rgba(255, 214, 130, .55) 0 22px, transparent 22px 48px); }
+.veic { position: absolute; left: 0; will-change: transform; animation-duration: var(--t); animation-delay: var(--a); animation-timing-function: linear; animation-iteration-count: infinite; }
+.veic svg { display: block; height: 100%; width: auto; }
+.veic.carro { height: 17px; }
+.veic.moto { height: 15px; }
+.veic.vai { bottom: 2px; animation-name: rua-vai; }
+.veic.volta { bottom: 14px; animation-name: rua-volta; }
+.veic.volta svg { transform: scaleX(-1); }
+.veic.volta.carro, .veic.volta.moto { opacity: .9; }
+.veic.vai::after, .veic.volta::after { content: ""; position: absolute; top: 40%; width: 34px; height: 8px; border-radius: 50%; background: radial-gradient(ellipse at left, rgba(255, 236, 170, .45), transparent 70%); }
+.veic.vai::after { left: 100%; }
+.veic.volta::after { right: 100%; transform: scaleX(-1); }
+@keyframes rua-vai { from { transform: translateX(-90px); } to { transform: translateX(calc(100vw + 90px)); } }
+@keyframes rua-volta { from { transform: translateX(calc(100vw + 90px)); } to { transform: translateX(-90px); } }
+@media (prefers-reduced-motion: reduce) { .veic { display: none; } }
+/* Janelas acesas de nascença ficam fixas; só algumas (.p) piscam, uma vez por minuto. */
+.j.v { animation: none; }
+.j.v.p { animation: janela-pisca 60s linear var(--dl, 0s) infinite; }
+.j.v.p.acesa, .j.v.p.fixa { animation: none; }
+
+/* ===== Janelas sem cenário: só luz quente; mais acesas ===== */
+.j.v, .j.acesa, .j.fixa { background: #ffc470; box-shadow: 0 0 8px 1px rgba(255, 170, 70, .32); }
+.j.v:nth-child(3n), .j.acesa:nth-child(3n), .j.fixa:nth-child(3n) { background: #ffe3a0; }
+.j.v:nth-child(4n+1), .j.acesa:nth-child(4n+1), .j.fixa:nth-child(4n+1) { background: #ffb455; }
+.j.acesa, .j.fixa { box-shadow: 0 0 12px 3px rgba(255, 175, 80, .5); }
+.j.v.p { animation: janela-pisca2 60s linear var(--dl, 0s) infinite; }
+.j.v.p.acesa, .j.v.p.fixa { animation: none; }
+@keyframes janela-pisca2 { 0%, 91% { opacity: 1; } 91.2%, 92.4% { opacity: .15; } 92.6%, 94% { opacity: 1; } 94.2%, 95.4% { opacity: .15; } 95.6%, 100% { opacity: 1; } }
+/* ===== Entrada com hall ===== */
+.pred { padding-bottom: 32px; }
+.hall { position: absolute; left: 50%; bottom: 0; width: 28px; height: 28px; transform: translateX(-50%); border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #ffeab0, #ffb04a); box-shadow: 0 0 14px 3px rgba(255, 170, 70, .38), inset 0 0 0 2px #0a1330; pointer-events: none; }
+.hall::before { content: ""; position: absolute; left: -5px; right: -5px; top: -6px; height: 6px; border-radius: 2px; background: linear-gradient(90deg, #1d4ed8, #ff9a1f); }
+.hall::after { content: ""; position: absolute; left: 50%; top: 2px; bottom: 0; width: 2px; margin-left: -1px; background: #0a1330; }
+/* ===== Jardim e calçada na frente dos prédios ===== */
+.jardim { position: absolute; left: 0; right: 0; bottom: calc(var(--reserva) + var(--rua-h)); height: 16px; z-index: 2; pointer-events: none; background: linear-gradient(180deg, #2f8a4c 0, #1f6a3a 55%, #17512d 100%); border-top: 2px solid #3da35e; }
+.jardim .cam { position: absolute; bottom: 0; width: 28px; height: 16px; margin-left: -14px; background: linear-gradient(180deg, #d9d3c4, #a9a493); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+.arv { position: absolute; bottom: 6px; width: 3px; height: var(--h); margin-left: -1px; background: #4a3220; }
+.arv::before, .arv::after { content: ""; position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4fb56a, #26783f 58%, #154a2a); }
+.arv::before { left: 50%; bottom: calc(var(--h) * .45); width: calc(var(--h) * .78); height: calc(var(--h) * .78); transform: translateX(-50%); }
+.arv::after { left: 50%; bottom: calc(var(--h) * .7); width: calc(var(--h) * .5); height: calc(var(--h) * .5); transform: translateX(-10%); }
+.arv[style*="--v:1"]::before { background: radial-gradient(circle at 35% 30%, #6fc27a, #2f8a4c 58%, #17512d); }
+.arv[style*="--v:2"]::after { background: radial-gradient(circle at 35% 30%, #ffb58a, #e8743c 58%, #a8441c); }
+.arbusto { position: absolute; bottom: 17px; width: var(--w); height: calc(var(--w) * .55); margin-left: calc(var(--w) / -2); border-radius: 50% 50% 20% 20%; background: radial-gradient(circle at 35% 30%, #4fb56a, #1f6a3a 70%); }
+.arbusto.frente { bottom: 2px; }
+html[data-tema="escuro"] .jardim, html[data-tema="escuro"] .rua .arbusto { filter: brightness(.5) saturate(.85); }
+/* ===== Rua: canteiro central, carros de luxo ===== */
+.rua::before { top: auto; bottom: 17px; height: 5px; background: repeating-linear-gradient(90deg, #2f8a4c 0 40px, #1f6a3a 40px 46px); border-top: 1px solid #3da35e; }
+.rua .arbusto { bottom: 20px; }
+.veic svg { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .45)); }
+.veic.carro, .veic.sedan, .veic.perua { height: 17px; }
+.veic.suv { height: 20px; }
+.veic.coupe { height: 14px; }
+.veic.limo { height: 16px; }
+.veic.vai { bottom: 3px; }
+.veic.volta { bottom: 22px; }
+
+/* ===== Mais discreto: janelas sem brilho exagerado e hall simples (sem letreiro luminoso) ===== */
+.j.v, .j.acesa, .j.fixa { box-shadow: none; }
+.j.acesa, .j.fixa { box-shadow: 0 0 6px 1px rgba(255, 175, 80, .35); }
+.hall { width: 22px; height: 24px; background: linear-gradient(180deg, #e9c27a, #c98f3c); box-shadow: inset 0 0 0 2px #0a1330; }
+.hall::before { left: -3px; right: -3px; top: -4px; height: 4px; background: #0a1330; }
+
+/* ===== Modo claro: dia de céu azul (o modo escuro segue sendo a noite) ===== */
+html[data-tema="claro"] .hero { background: linear-gradient(180deg, #1f6fd1 0%, #4a9be6 38%, #8cc7f3 68%, #d6edfb 100%); }
+html[data-tema="claro"] .sol { bottom: auto; top: calc(24% - var(--s) / 2); background:
+  radial-gradient(circle closest-side, #fffef4 0%, #fff8d2 15%, #ffec9c 20%, #ffdc78 22.5%, rgba(255, 220, 120, 0) 24.5%),
+  radial-gradient(circle closest-side, rgba(255, 250, 220, .8) 0%, rgba(255, 240, 180, .42) 26%, rgba(255, 235, 170, .16) 48%, rgba(255, 235, 170, 0) 74%),
+  radial-gradient(circle closest-side, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .12) 62%, rgba(255, 255, 255, 0) 100%); }
+html[data-tema="claro"] .sol::after { display: none; }
+html[data-tema="claro"] .estrela, html[data-tema="claro"] .meteoro { display: none; }
+html[data-tema="claro"] .neblina { background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, .3) 70%, rgba(255, 255, 255, .5) 100%); }
+html[data-tema="claro"] .longe .fundo { background: linear-gradient(180deg, #9fc0e6, #86abd8) !important; }
+html[data-tema="claro"] .meio .fundo { background: linear-gradient(180deg, #6f98cc, #5a84bd) !important; }
+html[data-tema="claro"] .pred { background: linear-gradient(180deg, #35599a, #223f7a); }
+html[data-tema="claro"] .j { background: #4a74b9; }
+html[data-tema="claro"] .passaro { color: #1c3560; }
+html[data-tema="claro"] .nuvem { background: radial-gradient(ellipse at center, rgba(255, 255, 255, .85), transparent 70%); }
+
+/* Prédios mais altos de verdade */
+.hero { --cidade-h: clamp(250px, 47vh, 450px); }
+.pred { border-top: 3px solid #ffffff22; }
+
+/* Antena no alto de algumas torres */
+.pred.ant::before { content: ""; position: absolute; left: 50%; top: -17px; width: 2px; height: 15px; background: #ffffff55; }
+.pred.ant::after { content: ""; position: absolute; left: 50%; top: -19px; width: 4px; height: 4px; margin-left: -1px; border-radius: 50%; background: #ff5a4a; animation: ant-pisca 2.4s ease-in-out infinite; }
+@keyframes ant-pisca { 50% { opacity: .25; } }
+
+/* ===== Skyline: torres esguias, janelas pequenas, três planos esfumaçados (como a referência) ===== */
+.cidade { gap: 2px; padding-left: 0; }
+.pred { grid-template-columns: repeat(var(--cols), 11px); gap: 4px; padding: 10px 6px 32px; border-radius: 1px 1px 0 0; }
+.j { width: 11px; height: 14px; border-radius: 1px; }
+.j.vz { visibility: hidden; pointer-events: none; }
+.hall { width: 18px; height: 22px; }
+.fundo { position: relative; border-radius: 1px 1px 0 0; }
+.fundo.ant::before { content: ""; position: absolute; left: 50%; top: -15px; width: 2px; height: 15px; background: inherit; opacity: .8; }
+.longe .fundo, .meio .fundo { background-image: repeating-linear-gradient(0deg, transparent 0 7px, rgba(255, 255, 255, .09) 7px 8px), repeating-linear-gradient(90deg, transparent 0 8px, rgba(255, 255, 255, .07) 8px 9px) !important; }
+html[data-tema="claro"] .longe .fundo { background-color: #b4cfea !important; opacity: .95; }
+html[data-tema="claro"] .meio .fundo { background-color: #7ca4d4 !important; opacity: 1; }
+html[data-tema="escuro"] .longe .fundo { background-color: #16367a !important; }
+html[data-tema="escuro"] .meio .fundo { background-color: #0c1e4c !important; }
+html[data-tema="claro"] .pred { background: linear-gradient(180deg, #3d68ad, #234680); }
+html[data-tema="claro"] .j { background: #5a86c9; }
+html[data-tema="claro"] .j.v, html[data-tema="claro"] .j.acesa, html[data-tema="claro"] .j.fixa { background: #ffd98a; }
+
+/* ===== Skyline em "3D": cada torre tem a face da frente (janelas) e uma face lateral em sombra.
+   Sem rua e sem entradas: os prédios descem direto até o painel de busca, como na referência. ===== */
+.hero { --rua-h: 0px; }
+.cidade { bottom: var(--reserva); gap: 0; }
+.camada.longe, .camada.meio { bottom: var(--reserva); }
+.pred { --lado: 24px; padding: 10px 6px 0 calc(var(--lado) + 6px); margin-right: -2px; border-top: 0; border-radius: 0; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16); }
+.pred::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--lado); pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 11px, rgba(255, 255, 255, .07) 11px 15px), rgba(4, 14, 40, .42);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .1); }
+.pred .antena { position: absolute; left: calc(var(--lado) + 40%); top: -20px; width: 2px; height: 20px; background: currentColor; color: #1c3a72; text-decoration: none; }
+.pred .antena::after { content: ""; position: absolute; left: -1px; top: -3px; width: 4px; height: 4px; border-radius: 50%; background: #ff5a4a; animation: ant-pisca 2.4s ease-in-out infinite; }
+html[data-tema="escuro"] .pred .antena { color: #0b1d47; }
+.pred.completo { box-shadow: 0 0 40px 6px rgba(255, 154, 31, .5); }
+/* Planos do fundo também com face lateral, mais apagada quanto mais longe */
+.fundo::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 34%; background: rgba(8, 24, 70, .2); }
+.meio .fundo::after { background: rgba(6, 18, 56, .28); }
+/* Névoa entre os planos (dá a profundidade da imagem) */
+html[data-tema="claro"] .camada.meio { filter: none; }
+html[data-tema="claro"] .neblina { background: linear-gradient(180deg, transparent 0%, rgba(220, 238, 252, .35) 55%, rgba(235, 245, 253, .6) 100%); }
+html[data-tema="claro"] .hero { background: linear-gradient(180deg, #2f7fd8 0%, #69aef0 40%, #a9d4f6 70%, #e2f1fc 100%); }
+html[data-tema="claro"] .longe .fundo { background-color: #a7c6e8 !important; }
+html[data-tema="claro"] .meio .fundo { background-color: #6c97cf !important; }
+html[data-tema="claro"] .pred { background: linear-gradient(180deg, #33609f, #1f3f78); }
+html[data-tema="claro"] .j { background: #6f99d4; }
+
+/* Torres mais altas (sobem por trás do texto) e, de dia, vidro refletindo em vez de luz acesa */
+.hero { --cidade-h: clamp(300px, 58vh, 560px); padding-bottom: calc(var(--reserva) + 150px); }
+html[data-tema="claro"] .j.v { background: #a9c9ef; animation: none; }
+html[data-tema="claro"] .j.v:nth-child(3n) { background: #c4dcf6; }
+html[data-tema="claro"] .j.acesa, html[data-tema="claro"] .j.fixa { background: #ffd98a; }
+
+/* Texto da abertura sempre legível: cartão de vidro fosco por trás (os prédios continuam aparecendo, desfocados) */
+.hero-conteudo { padding: 34px 38px; border-radius: 18px; background: rgba(7, 18, 41, .46); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 20px 50px rgba(3, 10, 30, .28); }
+.hero-sub { color: #eef3ff; }
+@media (max-width: 600px) { .hero-conteudo { padding: 24px 20px; border-radius: 14px; } }
+
+/* Sem caixote: o texto flutua. Legibilidade vem de uma sombra difusa (sem borda) e de contorno escuro nas letras. */
+.hero-conteudo { padding: 0; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.hero-conteudo::before { content: ""; position: absolute; z-index: -1; left: -14%; right: -18%; top: -22%; bottom: -26%; pointer-events: none; background: radial-gradient(ellipse at 40% 50%, rgba(5, 16, 40, .5) 0%, rgba(5, 16, 40, .3) 42%, rgba(5, 16, 40, 0) 72%); filter: blur(6px); }
+.hero h1 { text-shadow: 0 2px 4px rgba(3, 10, 30, .55), 0 0 30px rgba(3, 10, 30, .6); }
+.hero-sub { text-shadow: 0 1px 2px rgba(3, 10, 30, .9), 0 0 14px rgba(3, 10, 30, .8), 0 0 28px rgba(3, 10, 30, .5); }
+
+/* ===== Filtro da vitrine: painel arredondado, busca, estágio, faixa de preço e "mais filtros" ===== */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.busca { margin: -64px var(--pad) 0; padding: 22px 26px 16px; border-radius: 22px; border: 1px solid rgba(13, 30, 70, .08); border-image: none; background: rgba(255, 255, 255, .97); box-shadow: 0 30px 70px rgba(10, 30, 80, .2); overflow: hidden; }
+.busca::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #1d4ed8, #6d5bd0 50%, #ff9a1f); }
+html[data-tema="escuro"] .busca { background: rgba(10, 24, 56, .95); border-color: rgba(255, 255, 255, .08); box-shadow: 0 30px 70px rgba(0, 0, 0, .45); }
+#filtros { display: grid; gap: 18px; }
+.f-topo { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.f-busca { flex: 1 1 320px; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: 14px; background: var(--papel); border: 1px solid var(--linha); transition: border-color .2s, box-shadow .2s; }
+.f-busca:focus-within { border-color: var(--laranja); box-shadow: 0 0 0 4px rgba(255, 154, 31, .16); }
+.f-busca svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--mudo); stroke-width: 2; stroke-linecap: round; }
+.f-busca input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: .95rem; color: var(--tinta); }
+.f-estagio { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--papel); border: 1px solid var(--linha); flex-wrap: wrap; }
+.f-estagio .aba { border: 0; border-radius: 10px; padding: 11px 16px; font-size: .7rem; letter-spacing: .1em; color: var(--mudo); background: transparent; transition: background .2s, color .2s; }
+.f-estagio .aba:hover { color: var(--tinta); }
+.f-estagio .aba.ativa { background: var(--grad-azul); color: #fff; box-shadow: 0 6px 16px rgba(29, 78, 216, .3); }
+.f-linha, .f-extra { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: flex-end; }
+.f-extra { padding: 18px; border-radius: 16px; background: var(--papel); border: 1px dashed var(--linha); animation: f-abre .3s ease; }
+.f-extra[hidden] { display: none; }
+@keyframes f-abre { from { opacity: 0; transform: translateY(-6px); } }
+.busca select { height: 46px; border-radius: 12px; padding: 0 38px 0 14px; min-width: 180px; }
+.busca .chips button { height: 46px; border-radius: 12px; padding: 0 14px; transition: transform .15s, background .2s, border-color .2s; }
+.busca .chips button:active { transform: scale(.95); }
+.busca .chips button.on { background: var(--grad-laranja); border-color: transparent; color: #fff; box-shadow: 0 6px 16px rgba(255, 140, 30, .3); }
+.f-difs .chips button { height: 38px; border-radius: 999px; font-size: .8rem; text-transform: none; letter-spacing: 0; }
+.f-preco { min-width: 220px; }
+.f-rot { display: flex; justify-content: space-between; gap: 12px; }
+.f-rot output { text-transform: none; letter-spacing: 0; font-size: .82rem; font-weight: 700; color: var(--laranja); }
+.f-preco input[type="range"] { --p: 100%; -webkit-appearance: none; appearance: none; width: 100%; height: 46px; background: transparent; cursor: pointer; }
+.f-preco input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #ff9a1f var(--p), var(--linha) var(--p)); }
+.f-preco input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--linha); }
+.f-preco input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: #ff9a1f; }
+.f-preco input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid #ff9a1f; box-shadow: 0 3px 10px rgba(255, 140, 30, .4); }
+.f-preco input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #ff9a1f; }
+.f-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.tg { position: relative; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.tg input { position: absolute; opacity: 0; }
+.tg span { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--branco); font-size: .8rem; font-weight: 500; color: var(--tinta); transition: background .2s, border-color .2s; }
+.tg span::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--mudo); transition: background .2s, border-color .2s; }
+.tg input:checked + span { border-color: #ff9a1f; }
+.tg input:checked + span::before { background: #ff9a1f; border-color: #ff9a1f; box-shadow: inset 0 0 0 2px var(--branco); }
+.tg input:focus-visible + span { outline: 2px solid #ff9a1f; outline-offset: 2px; }
+html[data-tema="escuro"] .tg span { background: #081733; }
+.f-rodape { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--linha); }
+.f-mais { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; font: inherit; font-size: .8rem; font-weight: 600; color: var(--tinta); cursor: pointer; transition: border-color .2s, background .2s; }
+.f-mais:hover, .f-mais.on { border-color: #ff9a1f; }
+.f-mais svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.f-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--grad-laranja); color: #fff; font-size: .7rem; display: inline-grid; place-items: center; }
+.f-badge[hidden] { display: none; }
+.f-resumo { margin: 0 auto 0 0; font-size: .85rem; color: var(--mudo); }
+.f-resumo b { color: var(--tinta); }
+.f-ordem { display: inline-flex; align-items: center; gap: 10px; font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--mudo); }
+.busca .f-ordem select { height: 40px; min-width: 0; }
+.f-limpar { height: 40px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: .8rem; font-weight: 600; color: var(--laranja); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.f-limpar:disabled { opacity: .35; cursor: default; text-decoration: none; }
+.vitrine-cab { align-items: flex-end; }
+@media (max-width: 600px) {
+  .busca { margin: -40px 12px 0; padding: 18px 16px 14px; border-radius: 18px; }
+  .f-estagio { width: 100%; justify-content: space-between; }
+  .f-estagio .aba { flex: 1; padding: 10px 6px; }
+  .busca select, .f-preco { min-width: 0; width: 100%; }
+  .f-resumo { width: 100%; }
+}
+
+/* ===== Filtro compacto: uma barra só; o resto em "Filtros" ===== */
+.busca { padding: 14px; border-radius: 18px; }
+#filtros { gap: 12px; }
+.f-barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.f-barra .f-busca { flex: 1 1 260px; height: 46px; border-radius: 12px; }
+.busca .f-barra select { height: 46px; min-width: 0; width: auto; flex: 0 1 170px; border-radius: 12px; font-size: .88rem; }
+.f-barra .f-mais { height: 46px; border-radius: 12px; padding: 0 16px; }
+.f-barra .f-limpar { height: 46px; }
+.f-limpar[hidden] { display: none; }
+.f-extra { padding: 16px; gap: 16px 24px; border-radius: 14px; }
+.f-estagio { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: none; border: 0; }
+.busca .f-estagio .aba { height: 38px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 999px; background: var(--branco); color: var(--tinta); font-size: .8rem; letter-spacing: 0; text-transform: none; font-weight: 500; box-shadow: none; }
+html[data-tema="escuro"] .busca .f-estagio .aba { background: #081733; }
+.busca .f-estagio .aba.ativa { background: var(--grad-laranja); border-color: transparent; color: #fff; }
+.f-extra .chips button { height: 38px; border-radius: 999px; font-size: .8rem; }
+.f-extra .f-preco input[type="range"] { height: 38px; }
+.vitrine-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 30px 0 18px; }
+.vitrine-barra .contagem { margin: 0; }
+.vitrine-barra .f-ordem select { height: 40px; min-width: 0; border-radius: 10px; padding: 0 34px 0 12px; }
+@media (max-width: 600px) {
+  .busca { padding: 12px; }
+  .busca .f-barra select { flex: 1 1 calc(50% - 5px); }
+  .f-barra .f-mais { flex: 1 1 calc(50% - 5px); justify-content: center; }
+}
+
+/* Prédios descem até o fim da abertura (sem a faixa de céu atrás do filtro) e o filtro sobe só um pouco sobre eles */
+.cidade, .camada.longe, .camada.meio { bottom: 0; }
+.busca { margin-top: -40px; }
+.busca .f-barra select { flex-basis: 185px; }
+@media (max-width: 600px) { .busca { margin-top: -28px; } }
+
+/* Passagem suave da abertura para a vitrine: os prédios se dissolvem na cor da página e uma linha de luz azul→laranja marca a divisa */
+.hero { --fim-hero: 234, 242, 255; }
+html[data-tema="escuro"] .hero { --fim-hero: 5, 13, 34; }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(90px, 16vh, 150px); z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--fim-hero), 0) 0%, rgba(var(--fim-hero), .55) 55%, rgb(var(--fim-hero)) 100%); }
+.hero::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 0; height: 2px; z-index: 2; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #3b6ff0 25%, #8a6ae0 50%, #ff9a1f 75%, transparent); opacity: .55; filter: blur(.3px);
+  box-shadow: 0 0 18px 2px rgba(255, 154, 31, .25); }
+
+/* Menos espaço entre o filtro e o título da vitrine */
+.vitrine { padding-top: 44px; }
+@media (max-width: 600px) { .vitrine { padding-top: 32px; } }
+
+/* Linha de separação de ponta a ponta (aparece dos dois lados do filtro) */
+.hero::before { left: 0; right: 0; height: 2px; border-radius: 0; opacity: .9; filter: none;
+  background: linear-gradient(90deg, rgba(59, 111, 240, .15), #3b6ff0 18%, #8a6ae0 50%, #ff9a1f 82%, rgba(255, 154, 31, .15));
+  box-shadow: 0 0 14px 1px rgba(110, 120, 240, .45), 0 0 30px 4px rgba(255, 154, 31, .18); }
