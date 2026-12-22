@@ -263,7 +263,27 @@
 
   <script src="config.js"></script>
   <script src="imoveis.js"></script>
-  <script src="script.js"></script>
-  <script src="interativo.js"></script>
+  <script>
+    /* Imóveis: busca os reais no CRM antes de montar a vitrine. Se o CRM não tiver nenhum marcado, ficam os exemplos;
+       se o CRM não responder, usa a última lista boa guardada neste aparelho (ou os exemplos). */
+    (function () {
+      var feito = false, CHAVE = "vm-imoveis";
+      function segue(lista) {
+        if (feito) return; feito = true;
+        if (lista && lista.length) window.IMOVEIS = lista;
+        ["script.js", "interativo.js"].forEach(function (src) { var s = document.createElement("script"); s.src = src; s.async = false; document.body.appendChild(s); });
+      }
+      function guardada() { try { return JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (e) { return null; } }
+      var api = window.SITE && window.SITE.imoveisApi;
+      if (!api || !window.fetch) return segue(null);
+      setTimeout(function () { segue(guardada()); }, 4000);
+      fetch(api).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok && Array.isArray(d.imoveis)) {
+          try { localStorage.setItem(CHAVE, JSON.stringify(d.imoveis)); } catch (e) {}
+          segue(d.imoveis);
+        } else segue(guardada());
+      }).catch(function () { segue(guardada()); });
+    })();
+  </script>
 </body>
 </html>

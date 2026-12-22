@@ -11,5 +11,7 @@ window.SITE = {
   facebook: "",
   /* Rota do CRM que recebe o cadastro opcional (vira lead pros SDRs). */
   cadastroApi: "https://crm.valeraomendes.digital/api/site/cadastro",
+  // Imóveis reais: os marcados "Mostrar no site" na aba Construtoras do CRM (sem isso, ficam os exemplos de imoveis.js).
+  imoveisApi: "https://crm.valeraomendes.digital/api/site/imoveis",
   crm: "https://crm.valeraomendes.digital",
 };
